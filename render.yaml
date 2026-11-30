@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: nebula-patrol-pinball
+    runtime: static
+    staticPublishPath: .
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+    headers:
+      - path: /*
+        name: Cache-Control
+        value: no-cache

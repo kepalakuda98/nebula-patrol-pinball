@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Nebula Patrol Pinball 3D</title>
+<style>
+  html,body{margin:0;height:100%;background:#02030a;color:#dfe8ff;font-family:system-ui,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+  #wrap{display:flex;flex-direction:row;height:100%;gap:12px;padding:8px;box-sizing:border-box}
+  #game{position:relative;flex:1;min-width:0;min-height:0;border-radius:16px;overflow:hidden;background:#000;box-shadow:0 0 0 2px #1a2048,0 0 40px #2a4bff33}
+  #game canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+  #cv2{display:none}
+  #ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-align:center;gap:10px}
+  #ov .big{font-weight:900;font-size:clamp(34px,7vw,64px);letter-spacing:.06em;color:#bff7ff;text-shadow:0 0 18px #29d9ff,0 0 40px #29d9ff88}
+  #ov .pink{color:#ffb3f6;text-shadow:0 0 18px #ff3ce6}
+  #ov .sc{font:800 clamp(20px,4vw,30px) "Courier New",monospace;color:#ffcf4a;text-shadow:0 0 14px #ff9d00}
+  #ov .sm{font-weight:800;font-size:15px;color:#fff;text-shadow:0 0 10px #29d9ff}
+  #ov .hi{font-size:12px;color:#9aa6d8}
+  #ov .tilt{font-weight:900;font-size:clamp(48px,10vw,90px);color:#ff3c3c;text-shadow:0 0 24px #ff0000}
+  #ov.dim{background:rgba(3,4,14,.45)}
+  .blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:0}}
+  #panel{width:240px;flex:none;align-self:center;background:linear-gradient(#0e1434,#070a1c);border:1px solid #2a3a8a;border-radius:16px;padding:14px 16px;box-sizing:border-box;box-shadow:0 0 30px #2a4bff22}
+  .title{font-weight:900;letter-spacing:.18em;font-size:15px;color:#7ff3ff;text-shadow:0 0 10px #29d9ff;margin-bottom:10px;text-align:center}
+  .lbl{font-size:10px;letter-spacing:.2em;color:#7d88c0;text-transform:uppercase}
+  #score{font-family:"Courier New",monospace;font-weight:700;font-size:30px;color:#ffcf4a;text-shadow:0 0 12px #ff9d00aa;margin:2px 0 10px;text-align:right}
+  .row{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .row>div{flex:1;background:#0a0f28;border:1px solid #1f2b66;border-radius:8px;padding:5px 8px}
+  .val{font-family:"Courier New",monospace;font-size:17px;font-weight:700;color:#e8f0ff}
+  #rank{color:#ff7bf2;text-shadow:0 0 8px #ff3ce6aa;font-size:14px}
+  #missionBox{background:#0a0f28;border:1px solid #1f2b66;border-radius:8px;padding:7px 9px;margin-bottom:8px}
+  #mission{font-size:13px;color:#bff7ff;min-height:17px}
+  #bar{height:6px;background:#141c44;border-radius:4px;margin-top:6px;overflow:hidden}
+  #barFill{height:100%;width:0;background:linear-gradient(90deg,#29d9ff,#ff3ce6);transition:width .2s}
+  #msg{font-family:"Courier New",monospace;font-weight:700;font-size:14px;color:#7dff9a;text-shadow:0 0 8px #2bff6a99;min-height:36px;text-align:center;display:flex;align-items:center;justify-content:center;background:#03140a;border:1px solid #124a26;border-radius:8px;padding:4px;margin-bottom:8px}
+  .help{font-size:11.5px;line-height:1.65;color:#9aa6d8}
+  .help b{color:#e6ecff;display:inline-block;min-width:44px;background:#141c44;border:1px solid #2a3a8a;border-radius:4px;text-align:center;margin-right:6px;font-size:10.5px;padding:0 3px}
+  #snd{color:#7dff9a}
+  .tb{position:absolute;display:none;align-items:center;justify-content:center;font-weight:800;font-size:12px;letter-spacing:.1em;color:#fff;border-radius:12px;border:1px solid #ffffff44;background:#ffffff14;backdrop-filter:blur(2px);touch-action:none;z-index:2}
+  .coarse .tb{display:flex}
+  #bView{display:flex;left:10px;top:10px;padding:0 12px;height:34px;font-size:11px;cursor:pointer}
+  #bLaunch{right:10px;bottom:10px;width:min(26%,140px);height:56px;background:#ff3c6a33;border-color:#ff6a8a88}
+  #bNudge{left:10px;bottom:10px;width:min(26%,140px);height:56px}
+  #bPause{right:10px;top:10px;width:44px;height:34px;font-size:11px}
+  @media (max-aspect-ratio: 1/1){
+    #wrap{flex-direction:column;gap:6px}
+    #panel{width:100%;padding:6px 8px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:4px 6px;align-items:center}
+    .title,.help,#panelHi{display:none}
+    #scoreWrap{grid-column:1}
+    #score{font-size:20px;margin:0;text-align:left}
+    .row{display:contents}
+    .row>div{padding:2px 6px}
+    .val{font-size:14px}
+    #rank{font-size:11px}
+    #missionBox{grid-column:1/5;margin:0;padding:3px 7px}
+    #mission{font-size:11.5px;min-height:0}
+    #bar{margin-top:3px;height:4px}
+    #msg{grid-column:1/5;min-height:20px;font-size:12px;margin:0;padding:2px}
+    .lbl{font-size:8.5px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="game">
+    <canvas id="cv3" aria-label="Nebula Patrol 3D pinball table"></canvas>
+    <canvas id="cv2" aria-label="Nebula Patrol pinball table"></canvas>
+    <div id="ov"></div>
+    <div class="tb" id="bView">VIEW</div>
+    <div class="tb" id="bNudge">NUDGE</div>
+    <div class="tb" id="bLaunch">LAUNCH</div>
+    <div class="tb" id="bPause">II</div>
+  </div>
+  <div id="panel">
+    <div class="title">NEBULA PATROL</div>
+    <div id="scoreWrap"><div class="lbl">Score</div><div id="score">0</div></div>
+    <div class="row">
+      <div><div class="lbl">Ball</div><div class="val" id="ball">-</div></div>
+      <div><div class="lbl">Bonus</div><div class="val" id="mult">x1</div></div>
+    </div>
+    <div class="row">
+      <div><div class="lbl">Rank</div><div class="val" id="rank">ROOKIE</div></div>
+    </div>
+    <div id="missionBox"><div class="lbl">Mission</div><div id="mission">-</div><div id="bar"><div id="barFill"></div></div></div>
+    <div id="msg">PRESS SPACE</div>
+    <div id="panelHi" class="row"><div><div class="lbl">High score</div><div class="val" id="hi">0</div></div></div>
+    <div class="help">
+      <div><b>Z</b>Left flipper</div>
+      <div><b>C</b>Right flipper</div>
+      <div><b>X</b>Nudge table</div>
+      <div><b>SPACE</b>Hold, release to launch</div>
+      <div><b>V</b>Change camera view</div>
+      <div><b>P</b>Pause</div>
+      <div><b>R</b>Restart game</div>
+      <div><b>T</b>Sound: <span id="snd">ON</span></div>
+      <div style="margin-top:4px;color:#6f7bb0">Shift / arrow keys also work. On touch: tap left or right half for flippers.</div>
+    </div>
+  </div>
+</div>
+<script>
+'use strict';
+(() => {
+  // =====================================================================
+  //  GAME CONSTANTS + TABLE GEOMETRY (physics space: 480 x 880 units)
+  // =====================================================================
+  const W = 480, H = 880, R = 9, GRAV = 1150, MAXV = 2400, SUB = 8;
+  const LANE_X = 442.5, LANE_WALL = 425, GATE_Y = 272, PL_TOP = 840, PL_TRAVEL = 26;
+  const RANKS = ['ROOKIE', 'PILOT', 'NAVIGATOR', 'ACE', 'STAR MARSHAL', 'NEBULA LEGEND'];
+  const MISSIONS = [
+    { name: 'Light all 3 ORBIT lanes', type: 'lanes', goal: 1 },
+    { name: 'Pop the bumpers', type: 'bumper', goal: 20 },
+    { name: 'Clear the drop target bank', type: 'drops', goal: 1 },
+    { name: 'Dive into the Black Hole', type: 'saucer', goal: 2 },
+    { name: 'Hit the slingshots', type: 'sling', goal: 10 },
+  ];
+  const BALLS_PER_GAME = 3;
+
+  const segs = [], bumpers = [], sensors = [];
+  function seg(ax, ay, bx, by, o = {}) {
+    const s = Object.assign({ ax, ay, bx, by, r: 3, e: 0.45, kind: 'wall', color: '#38e8ff', draw: true }, o);
+    segs.push(s); return s;
+  }
+  function poly(pts, o) { for (let i = 0; i < pts.length - 1; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], o); }
+  const ARC_C = { x: 240, y: 222 }, ARC_R = 220;
+  {
+    const pts = []; const N = 44;
+    for (let i = 0; i <= N; i++) { const a = Math.PI + Math.PI * i / N; pts.push([ARC_C.x + Math.cos(a) * ARC_R, ARC_C.y + Math.sin(a) * ARC_R]); }
+    poly(pts, { r: 4, e: 0.35, color: '#4a7dff' });
+  }
+  seg(20, 222, 20, 900, { r: 4, e: 0.35, color: '#4a7dff' });
+  seg(460, 222, 460, 900, { r: 4, e: 0.35, color: '#4a7dff' });
+  seg(LANE_WALL, 900, LANE_WALL, GATE_Y, { r: 3, e: 0.3, color: '#4a7dff' });
+  {
+    const ax = 460, ay = 248, bx = LANE_WALL, by = GATE_Y;
+    const dx = bx - ax, dy = by - ay, l = Math.hypot(dx, dy);
+    let nx = dy / l, ny = -dx / l; if (ny > 0) { nx = -nx; ny = -ny; }
+    seg(ax, ay, bx, by, { r: 2.5, e: 0.3, kind: 'gate', oneWay: true, nx, ny, color: '#ffcf4a' });
+  }
+  poly([[55, 600], [55, 690], [148, 752]], { r: 3.5, color: '#38e8ff' });
+  poly([[389, 600], [389, 690], [296, 752]], { r: 3.5, color: '#38e8ff' });
+  const slings = [];
+  function sling(A, B, C, id) {
+    seg(A[0], A[1], B[0], B[1], { r: 4, e: 0.4, color: '#ff3ce6' });
+    seg(B[0], B[1], C[0], C[1], { r: 4, e: 0.4, color: '#ff3ce6' });
+    const s = seg(A[0], A[1], C[0], C[1], { r: 4.5, e: 0.5, kind: 'sling', id, color: '#ff3ce6', flash: 0 });
+    slings.push({ A, B, C, s });
+  }
+  sling([88, 605], [88, 670], [132, 692], 0);
+  sling([356, 605], [356, 670], [312, 692], 1);
+  const LANE_DIV = [170, 215, 260, 305];
+  for (const x of LANE_DIV) seg(x, 88, x, 132, { r: 4, e: 0.4, color: '#7ff3ff' });
+  const DEF_A = [ARC_C.x + Math.cos(Math.PI * 202 / 180) * (ARC_R - 2), ARC_C.y + Math.sin(Math.PI * 202 / 180) * (ARC_R - 2)];
+  seg(DEF_A[0], DEF_A[1], 84, 212, { r: 5, e: 0.6, kind: 'post', color: '#ffcf4a' });
+  for (const [x, y, col] of [[165, 290, '#ff7a2e'], [285, 290, '#ff7a2e'], [225, 372, '#b24bff']]) bumpers.push({ x, y, r: 22, col, flash: 0, cool: 0 });
+  const drops = [];
+  for (let i = 0; i < 3; i++) {
+    const y0 = 428 + i * 34;
+    drops.push(seg(407, y0, 407, y0 + 22, { r: 5, e: 0.3, kind: 'drop', id: i, active: true, color: '#7dff9a', draw: false, h: 1 }));
+  }
+  const SAUCER = { x: 62, y: 430 };
+  const LANES = [192.5, 237.5, 282.5].map((x, i) => ({ x, y: 112, r: 12, kind: 'lane', id: i, inside: false }));
+  sensors.push(...LANES);
+  sensors.push({ x: 70, y: 645, r: 11, kind: 'inlane', inside: false }, { x: 374, y: 645, r: 11, kind: 'inlane', inside: false });
+  sensors.push({ x: 37, y: 705, r: 11, kind: 'outlane', inside: false }, { x: 407, y: 705, r: 11, kind: 'outlane', inside: false });
+  const flippers = [
+    { px: 148, py: 752, len: 72, rb: 11, rt: 5.5, rest: 0.52, up: -0.47, ang: 0.52, w: 0, on: false },
+    { px: 296, py: 752, len: 72, rb: 11, rt: 5.5, rest: Math.PI - 0.52, up: Math.PI + 0.47, ang: Math.PI - 0.52, w: 0, on: false },
+  ];
+  // insert lights (positions in table units)
+  const INS = {
+    lanes: LANES.map(l => [l.x, 145]),
+    mult: [2, 3, 4, 5].map((m, i) => [160 + i * 41, 676]),
+    rank: RANKS.map((r, i) => [222 + (i - (RANKS.length - 1) / 2) * 17, 574]),
+    save: [222, 728],
+  };
+  const ARROWS = [
+    { x: 225, y: 175, a: -Math.PI / 2, t: 'lanes', col: '#29d9ff' },
+    { x: 225, y: 425, a: -Math.PI / 2, t: 'bumper', col: '#ff7a2e' },
+    { x: 384, y: 474, a: 0, t: 'drops', col: '#7dff9a' },
+    { x: 100, y: 448, a: Math.PI + 0.35, t: 'saucer', col: '#b24bff' },
+    { x: 150, y: 640, a: Math.PI * 0.62, t: 'sling', col: '#ff3ce6' },
+    { x: 294, y: 640, a: Math.PI * 0.38, t: 'sling', col: '#ff3ce6' },
+  ];
+
+  // =====================================================================
+  //  GAME STATE
+  // =====================================================================
+  const ball = { x: LANE_X, y: PL_TOP - R, vx: 0, vy: 0, live: false, held: 0, still: 0, onFlip: false, spinX: 0, spinZ: 0 };
+  const plunger = { pull: 0, charging: false, spring: 0 };
+  const S = {
+    mode: 'attract', paused: false, score: 0, ballNum: 1, extraBalls: 0, mult: 1, bonus: 0,
+    rank: 0, missionIdx: 0, missionProg: 0, missionsDone: 0, extraAwarded: false,
+    lanesLit: [false, false, false], lanesFlash: 0, dropsReset: 0,
+    tilted: false, nudges: [], shake: 0, shakeX: 0, shakeY: 0,
+    saveTimer: 0, saveUsed: false, leftLane: false, skillLane: -1, skillTimer: 0,
+    saucerCool: 0, msg: 'PRESS SPACE', msgT: 0, drainT: 0, time: 0, hi: 0,
+  };
+  try { S.hi = parseInt(localStorage.getItem('nebulaPatrolHi') || '0', 10) || 0; } catch (e) { S.hi = 0; }
+  const particles = [];
+  let holeFlash = 0, holePow = 0;
+  let timers = [];
+  const later = (sec, fn) => timers.push({ t: sec, fn });
+
+  // =====================================================================
+  //  AUDIO
+  // =====================================================================
+  let actx = null, soundOn = true;
+  const lastSnd = {};
+  function ensureAudio() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
+    if (actx && actx.state === 'suspended') actx.resume().catch(() => {});
+  }
+  function tone(freq, dur, type = 'square', vol = 0.06, slide = 1, delay = 0, key = null) {
+    if (!soundOn || !actx) return;
+    if (key) { const n = performance.now(); if (lastSnd[key] && n - lastSnd[key] < 35) return; lastSnd[key] = n; }
+    try {
+      const t = actx.currentTime + delay;
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide !== 1) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.03);
+    } catch (e) { /* ignore */ }
+  }
+  function noise(dur, vol = 0.08, key = null) {
+    if (!soundOn || !actx) return;
+    if (key) { const n = performance.now(); if (lastSnd[key] && n - lastSnd[key] < 35) return; lastSnd[key] = n; }
+    try {
+      const len = Math.max(1, Math.floor(actx.sampleRate * dur));
+      const buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      const src = actx.createBufferSource(), g = actx.createGain(), f = actx.createBiquadFilter();
+      f.type = 'lowpass'; f.frequency.value = 1800;
+      src.buffer = buf; g.gain.value = vol; src.connect(f); f.connect(g); g.connect(actx.destination); src.start();
+    } catch (e) { /* ignore */ }
+  }
+  const sfx = {
+    flip: () => noise(0.05, 0.12, 'flip'),
+    bumper: () => tone(520, 0.12, 'square', 0.05, 0.5, 0, 'bump'),
+    sling: () => tone(300, 0.08, 'sawtooth', 0.05, 0.6, 0, 'sling'),
+    drop: () => tone(880, 0.1, 'triangle', 0.08, 0.7, 0, 'drop'),
+    lane: () => { tone(660, 0.08, 'triangle', 0.07); tone(990, 0.1, 'triangle', 0.06, 1, 0.07); },
+    wall: () => noise(0.03, 0.04, 'wall'),
+    launch: () => { noise(0.15, 0.15); tone(180, 0.3, 'sawtooth', 0.05, 3); },
+    drain: () => tone(400, 0.8, 'sawtooth', 0.06, 0.15),
+    saucer: () => tone(140, 0.9, 'sine', 0.12, 0.3),
+    eject: () => tone(120, 0.2, 'square', 0.08, 4),
+    jingle: (n = 4) => { const sc = [523, 659, 784, 1046, 1318, 1568]; for (let i = 0; i < n; i++) tone(sc[i % sc.length], 0.14, 'square', 0.05, 1, i * 0.09); },
+    tilt: () => { tone(110, 0.6, 'sawtooth', 0.1); tone(116, 0.6, 'sawtooth', 0.1); },
+    warn: () => tone(220, 0.2, 'square', 0.08),
+  };
+
+  // =====================================================================
+  //  GAME LOGIC
+  // =====================================================================
+  const fmt = n => n.toLocaleString('en-US');
+  function say(text, t = 2.2) { S.msg = text; S.msgT = t; }
+  function add(p, bonus = 0) { if (S.tilted || S.mode !== 'play') return; S.score += p; S.bonus += bonus; }
+  function burst(x, y, col, n = 10, sp = 220) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = sp * (0.4 + Math.random() * 0.8); particles.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.35 + Math.random() * 0.3, col }); }
+    if (particles.length > 300) particles.splice(0, particles.length - 300);
+  }
+  function inLane(b) { return b.x > LANE_WALL && b.y > GATE_Y - 4; }
+  function missionEvent(type, n = 1) {
+    if (S.mode !== 'play' || S.tilted) return;
+    const m = MISSIONS[S.missionIdx];
+    if (m.type !== type) return;
+    S.missionProg += n;
+    if (S.missionProg >= m.goal) {
+      const award = 15000 * (S.rank + 1);
+      add(award, 2000);
+      S.missionsDone++;
+      say('MISSION COMPLETE +' + fmt(award), 2.6);
+      sfx.jingle(4);
+      if (S.missionsDone % 2 === 0 && S.rank < RANKS.length - 1) {
+        S.rank++;
+        const ra = 50000 * S.rank; add(ra);
+        later(1.2, () => { say('PROMOTED: ' + RANKS[S.rank] + ' +' + fmt(ra), 3); sfx.jingle(6); });
+        if (S.rank >= 3 && !S.extraAwarded) { S.extraAwarded = true; S.extraBalls++; later(2.6, () => say('EXTRA BALL!', 2.5)); }
+      }
+      S.missionIdx = (S.missionIdx + 1) % MISSIONS.length;
+      S.missionProg = 0;
+    }
+  }
+  function newGame() {
+    timers = [];
+    Object.assign(S, {
+      mode: 'play', paused: false, score: 0, ballNum: 1, extraBalls: 0, mult: 1, bonus: 0, rank: 0, missionIdx: 0,
+      missionProg: 0, missionsDone: 0, extraAwarded: false, lanesLit: [false, false, false], lanesFlash: 0, dropsReset: 0,
+      tilted: false, nudges: [], drainT: 0,
+    });
+    for (const d of drops) d.active = true;
+    serveBall();
+    say('BALL 1 - HOLD SPACE TO LAUNCH', 3);
+    sfx.jingle(3);
+  }
+  function serveBall() {
+    ball.x = LANE_X; ball.y = PL_TOP - R; ball.vx = 0; ball.vy = 0; ball.live = true; ball.held = 0; ball.still = 0;
+    plunger.pull = 0; plunger.charging = false;
+    S.tilted = false; S.nudges = []; S.saveTimer = 0; S.saveUsed = false; S.leftLane = false; S.bonus = 0;
+    S.skillLane = Math.floor(Math.random() * 3); S.skillTimer = 0;
+    for (const f of flippers) f.on = false;
+  }
+  function drain() {
+    if (!ball.live) return;
+    ball.live = false;
+    if (!S.tilted && S.saveTimer > 0 && !S.saveUsed) {
+      S.saveUsed = true;
+      say('BALL SAVED!', 2);
+      sfx.jingle(3);
+      later(0.9, () => { serveBall(); S.saveUsed = true; S.saveTimer = 0; });
+      return;
+    }
+    sfx.drain();
+    const bonus = S.tilted ? 0 : S.bonus * S.mult;
+    S.score += bonus;
+    say(S.tilted ? 'TILT - NO BONUS' : 'BONUS ' + fmt(S.bonus) + ' x' + S.mult + ' = ' + fmt(bonus), 2.6);
+    S.drainT = 2.4;
+  }
+  function afterDrain() {
+    S.tilted = false;
+    S.mult = 1;
+    if (S.extraBalls > 0) { S.extraBalls--; serveBall(); say('SHOOT AGAIN', 2.5); return; }
+    if (S.ballNum >= BALLS_PER_GAME) { gameOver(); return; }
+    S.ballNum++;
+    serveBall();
+    say('BALL ' + S.ballNum, 2.2);
+  }
+  function gameOver() {
+    S.mode = 'over';
+    ball.live = false;
+    let txt = 'GAME OVER';
+    if (S.score > S.hi) { S.hi = S.score; txt = 'NEW HIGH SCORE!'; try { localStorage.setItem('nebulaPatrolHi', String(S.hi)); } catch (e) { /* storage unavailable */ } }
+    say(txt + ' - PRESS SPACE', 9999);
+    sfx.jingle(5);
+  }
+  function nudge() {
+    if (S.mode !== 'play' || S.tilted || S.paused) return;
+    const now = S.time;
+    S.nudges = S.nudges.filter(t => now - t < 4);
+    S.nudges.push(now);
+    S.shake = 0.18;
+    if (ball.live && !ball.held && !inLane(ball)) { ball.vx += (Math.random() < 0.5 ? -1 : 1) * (40 + Math.random() * 50); ball.vy -= 150; }
+    noise(0.08, 0.1);
+    if (S.nudges.length >= 4) {
+      S.tilted = true; for (const f of flippers) f.on = false;
+      say('T I L T', 9999); sfx.tilt();
+    } else if (S.nudges.length === 3) { say('DANGER - TILT WARNING', 1.6); sfx.warn(); }
+  }
+  function restart() { if (S.mode === 'attract') return; newGame(); }
+
+  // =====================================================================
+  //  INPUT
+  // =====================================================================
+  const keyMap = {
+    KeyZ: 'L', ShiftLeft: 'L', ArrowLeft: 'L',
+    KeyC: 'R', ShiftRight: 'R', ArrowRight: 'R', Slash: 'R',
+    KeyX: 'N', ArrowUp: 'N',
+    Space: 'P', ArrowDown: 'P', Enter: 'P',
+  };
+  const held = { L: new Set(), R: new Set(), P: new Set() };
+  function setFlip(i, on) {
+    const f = flippers[i];
+    if (on && (S.mode !== 'play' || S.tilted || S.paused)) on = false;
+    if (on && !f.on) {
+      sfx.flip();
+      const l = S.lanesLit;
+      if (i === 0) S.lanesLit = [l[1], l[2], l[0]]; else S.lanesLit = [l[2], l[0], l[1]];
+    }
+    f.on = on;
+  }
+  function refreshFlips() { setFlip(0, held.L.size > 0); setFlip(1, held.R.size > 0); }
+  function plungerDown() {
+    if (S.mode !== 'play') { newGame(); return; }
+    if (S.paused) return;
+    plunger.charging = true;
+  }
+  function plungerUp() {
+    if (!plunger.charging) return;
+    plunger.charging = false;
+    if (S.mode === 'play' && ball.live && inLane(ball) && ball.y >= PL_TOP + plunger.pull * PL_TRAVEL - R - 6) {
+      ball.vy = -(700 + plunger.pull * 1650);
+      ball.y = Math.min(ball.y, PL_TOP - R);
+      sfx.launch();
+      if (plunger.pull > 0.15) S.skillTimer = 5;
+    }
+    plunger.spring = plunger.pull; plunger.pull = 0;
+  }
+  function togglePause() {
+    if (S.mode !== 'play') return;
+    S.paused = !S.paused;
+    if (S.paused) { held.L.clear(); held.R.clear(); refreshFlips(); plunger.charging = false; plunger.pull = 0; }
+  }
+  window.addEventListener('keydown', e => {
+    ensureAudio();
+    const a = keyMap[e.code];
+    if (a || ['KeyR', 'KeyT', 'KeyP', 'KeyV', 'Escape'].includes(e.code)) e.preventDefault();
+    if (e.repeat) return;
+    if (a === 'L' || a === 'R') { held[a].add('k' + e.code); refreshFlips(); }
+    else if (a === 'N') nudge();
+    else if (a === 'P') { if (held.P.size === 0) plungerDown(); held.P.add('k' + e.code); }
+    else if (e.code === 'KeyR') restart();
+    else if (e.code === 'KeyV') cycleView();
+    else if (e.code === 'KeyT') { soundOn = !soundOn; document.getElementById('snd').textContent = soundOn ? 'ON' : 'OFF'; say('SOUND ' + (soundOn ? 'ON' : 'OFF'), 1.2); }
+    else if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
+  }, { passive: false });
+  window.addEventListener('keyup', e => {
+    const a = keyMap[e.code];
+    if (a === 'L' || a === 'R') { held[a].delete('k' + e.code); refreshFlips(); }
+    else if (a === 'P') { held.P.delete('k' + e.code); if (held.P.size === 0) plungerUp(); }
+  });
+  function releaseAll() {
+    held.L.clear(); held.R.clear(); refreshFlips();
+    if (held.P.size) { held.P.clear(); plunger.charging = false; plunger.pull = 0; }
+  }
+  window.addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); if (S.mode === 'play' && !S.paused) togglePause(); } });
+
+  const gameEl = document.getElementById('game');
+  const ptrSide = new Map();
+  gameEl.addEventListener('pointerdown', e => {
+    if (e.target.classList.contains('tb')) return;
+    e.preventDefault(); ensureAudio();
+    if (S.mode !== 'play') { newGame(); return; }
+    if (S.paused) { togglePause(); return; }
+    const r = gameEl.getBoundingClientRect();
+    const side = (e.clientX - r.left) < r.width / 2 ? 'L' : 'R';
+    ptrSide.set(e.pointerId, side); held[side].add('p' + e.pointerId); refreshFlips();
+    try { gameEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  });
+  const ptrEnd = e => { const side = ptrSide.get(e.pointerId); if (side) { held[side].delete('p' + e.pointerId); ptrSide.delete(e.pointerId); refreshFlips(); } };
+  gameEl.addEventListener('pointerup', ptrEnd); gameEl.addEventListener('pointercancel', ptrEnd); gameEl.addEventListener('lostpointercapture', ptrEnd);
+  gameEl.addEventListener('contextmenu', e => e.preventDefault());
+  const bL = document.getElementById('bLaunch'), bN = document.getElementById('bNudge'), bP = document.getElementById('bPause'), bV = document.getElementById('bView');
+  bL.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); if (held.P.size === 0) plungerDown(); held.P.add('b' + e.pointerId); try { bL.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ } });
+  const bLEnd = e => { if (held.P.delete('b' + e.pointerId) && held.P.size === 0) plungerUp(); };
+  bL.addEventListener('pointerup', bLEnd); bL.addEventListener('pointercancel', bLEnd);
+  bN.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ensureAudio(); nudge(); });
+  bP.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (S.mode === 'play') togglePause(); });
+  bV.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); cycleView(); });
+
+  // =====================================================================
+  //  PHYSICS
+  // =====================================================================
+  function collideSeg(b, s) {
+    if (s.kind === 'drop' && !s.active) return;
+    const ex = s.bx - s.ax, ey = s.by - s.ay, l2 = ex * ex + ey * ey;
+    let t = l2 > 0 ? ((b.x - s.ax) * ex + (b.y - s.ay) * ey) / l2 : 0;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const cx = s.ax + ex * t, cy = s.ay + ey * t;
+    const dx = b.x - cx, dy = b.y - cy, d2 = dx * dx + dy * dy, min = R + s.r;
+    if (d2 >= min * min) return;
+    if (s.oneWay && ((b.x - s.ax) * s.nx + (b.y - s.ay) * s.ny) < 0) return;
+    let d = Math.sqrt(d2), nx, ny;
+    if (d < 1e-6) { nx = s.nx || 0; ny = s.ny || -1; d = 0; } else { nx = dx / d; ny = dy / d; }
+    b.x += nx * (min - d); b.y += ny * (min - d);
+    const vn = b.vx * nx + b.vy * ny;
+    if (vn >= 0) return;
+    const e = s.e;
+    b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
+    b.vx *= 0.998; b.vy *= 0.998;
+    const impact = -vn;
+    if (s.kind === 'sling') {
+      if (impact > 60 && t > 0.08 && t < 0.92 && !S.tilted) {
+        b.vx += nx * 520; b.vy += ny * 520;
+        s.flash = 0.15; sfx.sling(); add(110, 30); missionEvent('sling'); burst(b.x - nx * R, b.y - ny * R, '#ff3ce6', 8);
+      }
+    } else if (s.kind === 'drop') {
+      if (impact > 30) {
+        s.active = false; sfx.drop(); add(750, 150); burst(cx, cy, '#7dff9a', 12);
+        if (drops.every(q => !q.active)) {
+          add(5000, 1000); say('DROP BANK CLEARED +5,000', 2); missionEvent('drops'); S.dropsReset = 1.6; sfx.jingle(3);
+        }
+      }
+    } else if (s.kind === 'post') {
+      if (impact > 200) { tone(700, 0.05, 'triangle', 0.05, 1, 0, 'post'); add(50, 10); }
+    } else if (impact > 250) sfx.wall();
+  }
+  function collideBumper(b, k) {
+    const dx = b.x - k.x, dy = b.y - k.y, d = Math.hypot(dx, dy), min = R + k.r;
+    if (d >= min || d < 1e-6) return;
+    const nx = dx / d, ny = dy / d;
+    b.x = k.x + nx * min; b.y = k.y + ny * min;
+    let vn = b.vx * nx + b.vy * ny;
+    if (vn < 0) { b.vx -= 1.6 * vn * nx; b.vy -= 1.6 * vn * ny; vn = -0.6 * vn; }
+    if (!S.tilted && k.cool <= 0) {
+      const want = 680;
+      if (vn < want) { b.vx += (want - vn) * nx; b.vy += (want - vn) * ny; }
+      k.flash = 0.18; k.cool = 0.06;
+      sfx.bumper(); add(100, 25); missionEvent('bumper'); burst(k.x + nx * k.r, k.y + ny * k.r, k.col, 10, 260);
+    }
+  }
+  function flipperTip(f) { return [f.px + Math.cos(f.ang) * f.len, f.py + Math.sin(f.ang) * f.len]; }
+  function collideFlipper(b, f) {
+    const [tx, ty] = flipperTip(f);
+    const ex = tx - f.px, ey = ty - f.py, l2 = ex * ex + ey * ey;
+    let t = ((b.x - f.px) * ex + (b.y - f.py) * ey) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const cx = f.px + ex * t, cy = f.py + ey * t, rad = f.rb + (f.rt - f.rb) * t;
+    const dx = b.x - cx, dy = b.y - cy, d = Math.hypot(dx, dy), min = R + rad;
+    if (d >= min || d < 1e-6) return;
+    const nx = dx / d, ny = dy / d;
+    b.x += nx * (min - d); b.y += ny * (min - d);
+    const rx = cx - f.px, ry = cy - f.py;
+    const sx = -f.w * ry, sy = f.w * rx;
+    const rvx = b.vx - sx, rvy = b.vy - sy, vn = rvx * nx + rvy * ny;
+    if (vn < 0) {
+      const e = Math.abs(f.w) > 1 ? 0.45 : 0.25;
+      b.vx -= (1 + e) * vn * nx; b.vy -= (1 + e) * vn * ny;
+    }
+    b.onFlip = true;
+  }
+  function step(h) {
+    for (const f of flippers) {
+      const target = f.on ? f.up : f.rest, spd = f.on ? 30 : 17;
+      const d = target - f.ang, st = spd * h;
+      const na = Math.abs(d) <= st ? target : f.ang + Math.sign(d) * st;
+      f.w = (na - f.ang) / h; f.ang = na;
+    }
+    if (!ball.live) return;
+    const b = ball;
+    if (b.held > 0) {
+      b.held -= h; b.x = SAUCER.x; b.y = SAUCER.y; b.vx = 0; b.vy = 0;
+      if (b.held <= 0) { b.held = 0; b.vx = 330; b.vy = -90; S.saucerCool = 0.6; holeFlash = 0.7; sfx.eject(); burst(SAUCER.x, SAUCER.y, '#b24bff', 14, 200); }
+      return;
+    }
+    b.vy += GRAV * h;
+    const sp = Math.hypot(b.vx, b.vy);
+    if (sp > MAXV) { b.vx *= MAXV / sp; b.vy *= MAXV / sp; }
+    b.x += b.vx * h; b.y += b.vy * h;
+    b.spinX += b.vy * h / R; b.spinZ -= b.vx * h / R;
+    b.onFlip = false;
+    for (let i = 0; i < segs.length; i++) collideSeg(b, segs[i]);
+    for (let i = 0; i < bumpers.length; i++) collideBumper(b, bumpers[i]);
+    for (let i = 0; i < flippers.length; i++) collideFlipper(b, flippers[i]);
+    if (b.x > LANE_WALL) {
+      const top = PL_TOP + plunger.pull * PL_TRAVEL;
+      if (b.y > top - R && b.y < top + 30) {
+        b.y = top - R;
+        if (b.vy > 0) b.vy = b.vy > 120 ? -b.vy * 0.25 : 0;
+        b.vx = 0; b.x = LANE_X;
+      }
+    }
+    if (b.x < 20 + 4 + R) { b.x = 24 + R; if (b.vx < 0) b.vx = -b.vx * 0.3; }
+    if (b.x > 460 - 4 - R) { b.x = 456 - R; if (b.vx > 0) b.vx = -b.vx * 0.3; }
+    if (Math.hypot(b.x - ARC_C.x, b.y - ARC_C.y) > ARC_R - 4 - R && b.y < ARC_C.y) {
+      const a = Math.atan2(b.y - ARC_C.y, b.x - ARC_C.x), rr = ARC_R - 4 - R;
+      b.x = ARC_C.x + Math.cos(a) * rr; b.y = ARC_C.y + Math.sin(a) * rr;
+      const nx = Math.cos(a), ny = Math.sin(a), vn = b.vx * nx + b.vy * ny; if (vn > 0) { b.vx -= 1.3 * vn * nx; b.vy -= 1.3 * vn * ny; }
+    }
+    if (!S.leftLane && b.y < GATE_Y - 20) { S.leftLane = true; S.saveTimer = 7; }
+    if (S.saucerCool <= 0 && Math.hypot(b.x - SAUCER.x, b.y - SAUCER.y) < 10 && sp < 1700) {
+      b.held = 1.4; holeFlash = 1; sfx.saucer(); add(2500, 500); missionEvent('saucer'); say('BLACK HOLE +2,500', 1.6);
+    }
+    for (const s of sensors) {
+      const inside = Math.hypot(b.x - s.x, b.y - s.y) < s.r;
+      if (inside && !s.inside) onSensor(s);
+      s.inside = inside;
+    }
+    if (b.y > H + 30) drain();
+  }
+  function onSensor(s) {
+    if (S.tilted) return;
+    if (s.kind === 'lane') {
+      sfx.lane(); add(500, 100);
+      if (S.skillTimer > 0 && s.id === S.skillLane) { add(10000); say('SKILL SHOT +10,000', 2.2); sfx.jingle(4); }
+      S.skillTimer = 0;
+      S.lanesLit[s.id] = true;
+      if (S.lanesLit.every(Boolean)) {
+        S.mult = Math.min(5, S.mult + 1); add(3000, 500);
+        say(S.mult >= 5 ? 'MAX BONUS x5 +3,000' : 'ORBIT COMPLETE - BONUS x' + S.mult, 2);
+        missionEvent('lanes'); S.lanesFlash = 1.2; sfx.jingle(3);
+      }
+    } else if (s.kind === 'inlane') { add(1000, 200); tone(500, 0.08, 'triangle', 0.05); }
+    else if (s.kind === 'outlane') { add(2000, 0); tone(200, 0.2, 'triangle', 0.06); }
+  }
+  function update(dt) {
+    S.time += dt;
+    if (S.msgT > 0 && S.msgT < 9000) S.msgT -= dt;
+    if (S.shake > 0) { S.shake -= dt; S.shakeX = (Math.random() - 0.5) * 8; S.shakeY = (Math.random() - 0.5) * 6; } else { S.shakeX = S.shakeY = 0; }
+    for (const k of bumpers) { k.flash = Math.max(0, k.flash - dt); k.cool = Math.max(0, k.cool - dt); }
+    for (const sl of slings) sl.s.flash = Math.max(0, sl.s.flash - dt);
+    holeFlash = Math.max(0, holeFlash - dt * 1.6);
+    { const want = ball.held > 0 ? 1 : (S.mode === 'play' && MISSIONS[S.missionIdx].type === 'saucer' ? 0.6 : 0.3); holePow += (want - holePow) * Math.min(1, dt * 4); }
+    for (const d of drops) d.h += ((d.active ? 1 : 0) - d.h) * Math.min(1, dt * 18);
+    for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.94; p.vy *= 0.94; if (p.life <= 0) particles.splice(i, 1); }
+    if (S.paused) return;
+    if (S.mode === 'play' && timers.length) {
+      for (const tm of timers) tm.t -= dt;
+      const due = timers.filter(tm => tm.t <= 0); timers = timers.filter(tm => tm.t > 0);
+      for (const tm of due) tm.fn();
+    }
+    if (plunger.charging) plunger.pull = Math.min(1, plunger.pull + dt / 1.1);
+    if (plunger.spring > 0) plunger.spring = Math.max(0, plunger.spring - dt * 8);
+    if (S.lanesFlash > 0) { S.lanesFlash -= dt; if (S.lanesFlash <= 0) S.lanesLit = [false, false, false]; }
+    if (S.dropsReset > 0) {
+      S.dropsReset -= dt;
+      if (S.dropsReset <= 0) {
+        if (ball.live && Math.abs(ball.x - 407) < R + 8 && ball.y > 415 && ball.y < 530) S.dropsReset = 0.3;
+        else for (const d of drops) d.active = true;
+      }
+    }
+    if (S.saveTimer > 0 && ball.live && !ball.held) S.saveTimer -= dt;
+    if (S.skillTimer > 0) S.skillTimer -= dt;
+    if (S.saucerCool > 0) S.saucerCool -= dt;
+    if (S.drainT > 0) { S.drainT -= dt; if (S.drainT <= 0 && S.mode === 'play') afterDrain(); }
+    const h = dt / SUB;
+    for (let i = 0; i < SUB; i++) step(h);
+    if (ball.live && !ball.held && !inLane(ball) && !ball.onFlip && Math.hypot(ball.vx, ball.vy) < 12) {
+      ball.still += dt;
+      if (ball.still > 2.5) { ball.still = 0; ball.vy -= 420; ball.vx += (ball.x < 222 ? 1 : -1) * (120 + Math.random() * 120); say('AUTO NUDGE', 1); }
+    } else ball.still = 0;
+  }
+
+  // =====================================================================
+  //  SHARED VISUAL STATE
+  // =====================================================================
+  const blinkOn = () => Math.floor(S.time * 4) % 2 === 0;
+  function insertStates() {
+    const blink = blinkOn();
+    const mt = S.mode === 'play' ? MISSIONS[S.missionIdx].type : '';
+    const out = [];
+    for (let i = 0; i < 3; i++) {
+      const on = S.lanesLit[i] || (S.lanesFlash > 0 && blink);
+      const skill = S.skillTimer > 0 && i === S.skillLane && blink;
+      out.push({ kind: 'disc', x: INS.lanes[i][0], y: INS.lanes[i][1], r: 7, on: on || skill, col: skill && !on ? '#ffcf4a' : '#29d9ff' });
+    }
+    for (let i = 0; i < 4; i++) out.push({ kind: 'disc', x: INS.mult[i][0], y: INS.mult[i][1], r: 9, on: S.mult >= i + 2, col: '#ffcf4a', label: 'x' + (i + 2) });
+    for (let i = 0; i < RANKS.length; i++) out.push({ kind: 'disc', x: INS.rank[i][0], y: INS.rank[i][1], r: 5, on: S.mode === 'play' && S.rank >= i, col: '#ff7bf2' });
+    out.push({ kind: 'disc', x: INS.save[0], y: INS.save[1], r: 6, on: S.saveTimer > 0 && ball.live && (S.saveTimer > 2 || blink), col: '#7dff9a' });
+    for (const a of ARROWS) out.push({ kind: 'arrow', x: a.x, y: a.y, a: a.a, on: mt === a.t && blink, col: a.col });
+    return out;
+  }
+
+  // =====================================================================
+  //  PLAYFIELD ARTWORK (shared by 3D texture and 2D fallback)
+  // =====================================================================
+  let seed = 1337;
+  const srand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // mode3d: walls are real geometry so we paint baked shadows instead of neon lines
+  function paintPlayfield(c, mode3d) {
+    seed = 1337;
+    let g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#120c18'); g.addColorStop(1, '#0a0710');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.save();
+    c.beginPath(); c.moveTo(20, H); c.lineTo(20, ARC_C.y); c.arc(ARC_C.x, ARC_C.y, ARC_R, Math.PI, Math.PI * 2); c.lineTo(460, H); c.closePath(); c.clip();
+    g = c.createRadialGradient(230, 430, 30, 230, 430, 520);
+    g.addColorStop(0, '#22156a'); g.addColorStop(0.55, '#110d40'); g.addColorStop(1, '#06071e');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const neb = [['#ff3ce6', 120, 230, 160], ['#29d9ff', 330, 520, 190], ['#7a3cff', 160, 600, 170], ['#ff7a2e', 300, 180, 120]];
+    for (const [col, x, y, r] of neb) { const ng = c.createRadialGradient(x, y, 0, x, y, r); ng.addColorStop(0, col + '38'); ng.addColorStop(1, col + '00'); c.fillStyle = ng; c.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 300; i++) { const x = srand() * W, y = srand() * H, s = srand(); c.fillStyle = `rgba(255,255,255,${0.25 + s * 0.6})`; const z = s > 0.93 ? 1.6 : 0.8; c.fillRect(x, y, z, z); }
+    c.strokeStyle = 'rgba(80,120,255,0.1)'; c.lineWidth = 0.8;
+    for (let i = 0; i <= 12; i++) { c.beginPath(); c.moveTo(222, 470); c.lineTo(-60 + i * 47, H); c.stroke(); }
+    for (let i = 0; i < 9; i++) { const y = 480 + Math.pow(i / 8, 1.8) * 400; c.beginPath(); c.moveTo(20, y); c.lineTo(425, y); c.stroke(); }
+    // planet decal
+    c.save(); c.translate(222, 505);
+    c.strokeStyle = 'rgba(255,207,74,0.35)'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, 78, 20, -0.25, Math.PI, Math.PI * 2); c.stroke();
+    const pg = c.createRadialGradient(-14, -16, 6, 0, 0, 44); pg.addColorStop(0, '#9fe8ff'); pg.addColorStop(0.45, '#2b6bd6'); pg.addColorStop(1, '#0a1a4a');
+    c.fillStyle = pg; c.beginPath(); c.arc(0, 0, 42, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = 0.35; c.strokeStyle = '#d6f6ff'; c.lineWidth = 2;
+    for (let i = -2; i <= 2; i++) { c.beginPath(); c.ellipse(0, i * 12, 40 - Math.abs(i) * 6, 3, 0, 0, Math.PI * 2); c.stroke(); }
+    c.globalAlpha = 1;
+    c.strokeStyle = 'rgba(255,207,74,0.6)'; c.lineWidth = 5; c.beginPath(); c.ellipse(0, 0, 78, 20, -0.25, 0, Math.PI); c.stroke();
+    c.restore();
+    c.save(); c.textAlign = 'center'; c.font = '900 22px system-ui,Segoe UI,Arial'; c.fillStyle = 'rgba(127,243,255,0.85)'; c.shadowColor = '#29d9ff'; c.shadowBlur = 14;
+    c.fillText('N E B U L A', 222, 196); c.font = '800 13px system-ui,Segoe UI,Arial'; c.fillStyle = 'rgba(255,124,242,0.9)'; c.shadowColor = '#ff3ce6'; c.fillText('P  A  T  R  O  L', 222, 216); c.restore();
+    c.save(); c.textAlign = 'center'; c.font = '700 9px system-ui,Arial'; c.fillStyle = 'rgba(200,220,255,0.6)';
+    ['O', 'R', 'B'].forEach((t, i) => c.fillText(t, LANES[i].x, 160));
+    c.fillText('BLACK HOLE', SAUCER.x + 8, SAUCER.y + 32);
+    c.fillText('DROP', 407, 414);
+    c.restore();
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(LANE_WALL, GATE_Y, 460 - LANE_WALL, H - GATE_Y);
+    const sg = c.createRadialGradient(SAUCER.x, SAUCER.y, 2, SAUCER.x, SAUCER.y, 20);
+    sg.addColorStop(0, '#000'); sg.addColorStop(0.55, '#05010f'); sg.addColorStop(0.8, '#5a1fa8'); sg.addColorStop(1, 'rgba(178,75,255,0)');
+    c.fillStyle = sg; c.beginPath(); c.arc(SAUCER.x, SAUCER.y, 20, 0, Math.PI * 2); c.fill();
+    // insert sockets
+    for (const s of insertStates()) {
+      if (s.kind === 'disc') {
+        c.fillStyle = 'rgba(0,0,0,0.55)'; c.beginPath(); c.arc(s.x, s.y, s.r + 2.2, 0, Math.PI * 2); c.fill();
+        if (s.label) { c.fillStyle = 'rgba(255,220,140,0.5)'; c.font = '800 7px system-ui,Arial'; c.textAlign = 'center'; c.fillText(s.label, s.x, s.y + s.r + 9); }
+      }
+    }
+    if (mode3d) {
+      // baked contact shadows for static geometry (light from upper-left, toward player)
+      const sh = (hgt) => [hgt * 35, -hgt * 45];
+      c.lineCap = 'round';
+      for (const s of segs) {
+        if (!s.draw) continue;
+        const hh = wallStyle(s).h; const [ox, oy] = sh(hgt3(hh));
+        for (let k = 1; k <= 6; k++) {
+          const f = k / 6;
+          c.strokeStyle = `rgba(0,0,0,${0.13 * (1.15 - f)})`; c.lineWidth = s.r * 2 + 3 + f * 3;
+          c.beginPath(); c.moveTo(s.ax + ox * f, s.ay + oy * f); c.lineTo(s.bx + ox * f, s.by + oy * f); c.stroke();
+        }
+      }
+      for (const b of bumpers) {
+        for (let k = 1; k <= 6; k++) { const f = k / 6; c.fillStyle = `rgba(0,0,0,${0.12 * (1.15 - f)})`; c.beginPath(); c.arc(b.x + 8 * f, b.y - 10 * f, b.r + 3 + f * 2, 0, Math.PI * 2); c.fill(); }
+      }
+    }
+    c.restore();
+    if (!mode3d) {
+      c.fillStyle = '#0d1030';
+      c.beginPath(); c.moveTo(20, 790); c.lineTo(132, 815); c.lineTo(132, H); c.lineTo(20, H); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(LANE_WALL, 790); c.lineTo(312, 815); c.lineTo(312, H); c.lineTo(LANE_WALL, H); c.closePath(); c.fill();
+    }
+  }
+
+  // wall styling shared by geometry + baked shadows (heights in table units)
+  function wallStyle(s) {
+    if (s.color === '#4a7dff') return { h: 30, type: 'rail' };
+    if (s.kind === 'gate') return { h: 8, type: 'gate' };
+    if (s.kind === 'post') return { h: 15, type: 'rubberY' };
+    if (s.color === '#ff3ce6') return { h: 13, type: 'rubberP' };
+    if (s.color === '#7ff3ff') return { h: 16, type: 'neonC' };
+    return { h: 17, type: 'neon' };
+  }
+  const hgt3 = hh => hh * 0.01; // table units -> world units
+
+  // =====================================================================
+  //  DOM HUD + OVERLAY
+  // =====================================================================
+  const el = id => document.getElementById(id);
+  const hud = { score: el('score'), ball: el('ball'), mult: el('mult'), rank: el('rank'), mission: el('mission'), bar: el('barFill'), msg: el('msg'), hi: el('hi') };
+  const ov = el('ov');
+  const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  if (coarse) document.body.classList.add('coarse');
+  const last = {};
+  function setText(key, v) { if (last[key] !== v) { last[key] = v; hud[key].textContent = v; } }
+  function currentMsg() {
+    let msg = S.msgT > 0 ? S.msg : (S.mode === 'play' ? (S.paused ? 'PAUSED' : (ball.live && inLane(ball) ? 'HOLD SPACE TO LAUNCH' : RANKS[S.rank])) : (S.mode === 'over' ? 'GAME OVER - PRESS SPACE' : 'PRESS SPACE'));
+    if (coarse) msg = msg.replace('HOLD SPACE TO LAUNCH', 'HOLD THE LAUNCH BUTTON').replace('PRESS SPACE', 'TAP THE TABLE');
+    return msg;
+  }
+  function updateHud() {
+    setText('score', fmt(S.score));
+    setText('ball', S.mode === 'play' ? S.ballNum + ' / ' + BALLS_PER_GAME + (S.extraBalls ? ' +' + S.extraBalls : '') : '-');
+    setText('mult', 'x' + S.mult);
+    setText('rank', RANKS[S.rank]);
+    const m = MISSIONS[S.missionIdx];
+    setText('mission', S.mode === 'play' ? m.name + (m.goal > 1 ? ' (' + S.missionProg + '/' + m.goal + ')' : '') : 'Press Space to begin your patrol');
+    const w = S.mode === 'play' ? Math.round(100 * S.missionProg / m.goal) + '%' : '0%';
+    if (last.bar !== w) { last.bar = w; hud.bar.style.width = w; }
+    setText('msg', currentMsg());
+    setText('hi', fmt(Math.max(S.hi, S.score)));
+    // overlay
+    const startTxt = coarse ? 'TAP TO START' : 'PRESS SPACE TO START';
+    let html = '', dim = false;
+    if (S.paused) { html = `<div class="big">PAUSED</div><div class="sm">${coarse ? 'TAP TO RESUME' : 'PRESS P TO RESUME'}</div>`; dim = true; }
+    else if (S.mode === 'attract') { html = `<div class="big">NEBULA</div><div class="big pink">PATROL</div><div class="sm blink">${startTxt}</div><div class="hi">HIGH SCORE ${fmt(S.hi)}</div>`; dim = true; }
+    else if (S.mode === 'over') { html = `<div class="big">GAME OVER</div><div class="sc">${fmt(S.score)}</div><div class="sm blink">${startTxt}</div><div class="hi">HIGH SCORE ${fmt(S.hi)}</div>`; dim = true; }
+    else if (S.tilted) html = '<div class="tilt blink">TILT</div>';
+    if (last.ov !== html) { last.ov = html; ov.innerHTML = html; }
+    if (last.dim !== dim) { last.dim = dim; ov.classList.toggle('dim', dim); }
+  }
+
+  // =====================================================================
+  //  MATH
+  // =====================================================================
+  const M4 = {
+    id: () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+    mul(a, b) { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; },
+    T: (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1],
+    Sc: (x, y, z) => [x, 0, 0, 0, 0, y, 0, 0, 0, 0, z, 0, 0, 0, 0, 1],
+    rX(a) { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; },
+    rY(a) { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; },
+    persp(fovy, asp, n, f) { const t = 1 / Math.tan(fovy / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; },
+    lookAt(e, c, u) {
+      let z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x);
+      return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1];
+    },
+    inv(m) {
+      const a00 = m[0], a01 = m[1], a02 = m[2], a03 = m[3], a10 = m[4], a11 = m[5], a12 = m[6], a13 = m[7],
+        a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11], a30 = m[12], a31 = m[13], a32 = m[14], a33 = m[15];
+      const b00 = a00 * a11 - a01 * a10, b01 = a00 * a12 - a02 * a10, b02 = a00 * a13 - a03 * a10, b03 = a01 * a12 - a02 * a11,
+        b04 = a01 * a13 - a03 * a11, b05 = a02 * a13 - a03 * a12, b06 = a20 * a31 - a21 * a30, b07 = a20 * a32 - a22 * a30,
+        b08 = a20 * a33 - a23 * a30, b09 = a21 * a32 - a22 * a31, b10 = a21 * a33 - a23 * a31, b11 = a22 * a33 - a23 * a32;
+      let det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
+      if (!det) return M4.id(); det = 1 / det;
+      return [(a11 * b11 - a12 * b10 + a13 * b09) * det, (a02 * b10 - a01 * b11 - a03 * b09) * det, (a31 * b05 - a32 * b04 + a33 * b03) * det, (a22 * b04 - a21 * b05 - a23 * b03) * det,
+        (a12 * b08 - a10 * b11 - a13 * b07) * det, (a00 * b11 - a02 * b08 + a03 * b07) * det, (a32 * b02 - a30 * b05 - a33 * b01) * det, (a20 * b05 - a22 * b02 + a23 * b01) * det,
+        (a10 * b10 - a11 * b08 + a13 * b06) * det, (a01 * b08 - a00 * b10 - a03 * b06) * det, (a30 * b04 - a31 * b02 + a33 * b00) * det, (a21 * b02 - a20 * b04 - a23 * b00) * det,
+        (a11 * b07 - a10 * b09 - a12 * b06) * det, (a00 * b09 - a01 * b07 + a02 * b06) * det, (a31 * b01 - a30 * b03 - a32 * b00) * det, (a20 * b03 - a21 * b01 + a22 * b00) * det];
+    },
+  };
+  const mulAll = (...ms) => ms.reduce((a, b) => M4.mul(a, b));
+  function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
+  function addv(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function scl(a, s) { return [a[0] * s, a[1] * s, a[2] * s]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function cross(a, b) { return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]; }
+  function norm(a) { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; }
+  function xf(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], m[2] * p[0] + m[6] * p[1] + m[10] * p[2] + m[14]]; }
+  function xfd(m, p) { return [m[0] * p[0] + m[4] * p[1] + m[8] * p[2], m[1] * p[0] + m[5] * p[1] + m[9] * p[2], m[2] * p[0] + m[6] * p[1] + m[10] * p[2]]; }
+  function normalMat(m) {
+    const c0 = [m[0], m[1], m[2]], c1 = [m[4], m[5], m[6]], c2 = [m[8], m[9], m[10]];
+    const r0 = cross(c1, c2), r1 = cross(c2, c0), r2 = cross(c0, c1); const d = dot(c0, r0) || 1;
+    return new Float32Array([r0[0] / d, r0[1] / d, r0[2] / d, r1[0] / d, r1[1] / d, r1[2] / d, r2[0] / d, r2[1] / d, r2[2] / d]);
+  }
+  const lin = hex => { const n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255].map(v => Math.pow(v, 2.2)); };
+
+  // =====================================================================
+  //  3D RENDERER (WebGL2, no external libraries)
+  // =====================================================================
+  const S3 = 0.01, TILT = 0.11;
+  const tx = x => (x - 240) * S3, tz = y => (y - 440) * S3;
+  const tableM = M4.rX(TILT);
+  const LIGHT_T = norm([-0.35, 1, 0.45]); // key light direction in table space
+  const VIEWS = [
+    { name: 'CABINET', el: 34, ty: 450, fov: 42 },
+    { name: 'TILTED', el: 55, ty: 440, fov: 40 },
+    { name: 'OVERHEAD', el: 80, ty: 440, fov: 36 },
+  ];
+  let viewIdx = 0, viewChosen = false;
+  const cv3 = el('cv3'), cv2 = el('cv2');
+  let gl = null, R3 = null, use3D = false;
+
+  const SPACE_GLSL = `
+  float hash3(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.2,0.3)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+  float vnoise(vec3 x){ vec3 i=floor(x); vec3 f=fract(x); f=f*f*(3.0-2.0*f);
+    return mix(mix(mix(hash3(i),hash3(i+vec3(1,0,0)),f.x),mix(hash3(i+vec3(0,1,0)),hash3(i+vec3(1,1,0)),f.x),f.y),
+               mix(mix(hash3(i+vec3(0,0,1)),hash3(i+vec3(1,0,1)),f.x),mix(hash3(i+vec3(0,1,1)),hash3(i+vec3(1,1,1)),f.x),f.y),f.z); }
+  float fbm(vec3 p,int oct){ float a=0.5,s=0.0; for(int i=0;i<6;i++){ if(i>=oct) break; s+=a*vnoise(p); p=p*2.03+vec3(1.7,9.2,3.1); a*=0.5; } return s; }
+  const vec3 SUN = vec3(0.329,-0.259,-0.908);
+  vec3 space(vec3 d, int oct, bool stars){
+    vec3 col = vec3(0.002,0.003,0.012);
+    float n1 = fbm(d*2.2+vec3(3.0,1.0,7.0),oct);
+    float n2 = fbm(d*4.3+vec3(n1*2.5),oct);
+    float band = exp(-pow(dot(d,normalize(vec3(0.5,0.75,-0.4)))*2.4,2.0));
+    vec3 neb = mix(vec3(0.6,0.06,0.45), vec3(0.04,0.32,0.7), smoothstep(0.35,0.7,n2));
+    col += neb * pow(smoothstep(0.36,0.86,n1*0.62+n2*0.5),2.0) * (0.25+0.9*band);
+    col += vec3(0.22,0.08,0.5)*pow(n2,4.0)*0.6;
+    if(stars){
+      for(int l=0;l<3;l++){
+        float sc = l==0?70.0:(l==1?160.0:330.0);
+        vec3 q=d*sc; vec3 id=floor(q); float h=hash3(id+float(l)*13.1);
+        float th = l==0?0.965:0.93;
+        if(h>th){
+          vec3 sp=id+0.5+(vec3(hash3(id+1.3),hash3(id+2.7),hash3(id+5.1))-0.5)*0.5;
+          float dd=length(q-sp); float b=smoothstep(l==0?0.16:0.22,0.0,dd)*(h-th)/(1.0-th);
+          vec3 sc2=mix(vec3(1.0,0.82,0.62),vec3(0.62,0.8,1.0),hash3(id+9.0));
+          col += sc2*b*(l==0?7.0:2.6)*(0.6+band*0.8);
+        }
+      }
+    }
+    float sd=max(dot(d,SUN),0.0);
+    col += vec3(1.0,0.78,0.5)*(pow(sd,2500.0)*25.0+pow(sd,90.0)*0.18+pow(sd,10.0)*0.025);
+    return col;
+  }
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+  `;
+  const VS_MAIN = `#version 300 es
+  layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNor; layout(location=2) in vec3 aCol; layout(location=3) in vec4 aMat; layout(location=4) in vec2 aUV;
+  uniform mat4 uModel; uniform mat4 uVP; uniform mat3 uNormM;
+  out vec3 vW; out vec3 vN; out vec3 vC; out vec4 vM; out vec2 vUV;
+  void main(){ vec4 w=uModel*vec4(aPos,1.0); vW=w.xyz; vN=normalize(uNormM*aNor); vC=aCol; vM=aMat; vUV=aUV; gl_Position=uVP*w; }`;
+  const FS_MAIN = `#version 300 es
+  precision highp float;
+  in vec3 vW; in vec3 vN; in vec3 vC; in vec4 vM; in vec2 vUV; out vec4 o;
+  uniform vec3 uCam; uniform vec3 uKeyDir; uniform vec3 uKeyCol;
+  uniform vec3 uPL[8]; uniform vec3 uPC[8];
+  uniform vec3 uTint; uniform float uEm; uniform float uAlpha; uniform int uTexMode; uniform int uFlat; uniform sampler2D uTex; uniform sampler2D uEnv;
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+  vec3 envLook(vec3 d){ float lat=asin(clamp(d.y,-1.0,1.0)); float ph=atan(d.x,-d.z); return texture(uEnv,vec2(ph/6.2831853+0.5,lat/3.1415927+0.5)).rgb*2.0; }
+  void main(){
+    if(uFlat==1){ o=vec4(0.0,0.0,0.02,uAlpha); return; }
+    vec3 base=vC*uTint;
+    if(uTexMode>0){ vec3 t=texture(uTex,vUV).rgb; base=pow(t,vec3(2.2)); }
+    float metal=vM.x, rough=vM.y, emis=vM.z+uEm;
+    vec3 N=normalize(vN); vec3 V=normalize(uCam-vW);
+    if(dot(N,V)<0.0 && uTexMode==0) N=-N;
+    vec3 amb=mix(vec3(0.035,0.03,0.08),vec3(0.16,0.17,0.3),N.y*0.5+0.5);
+    float shin=mix(300.0,6.0,rough);
+    vec3 diff=amb, spec=vec3(0.0);
+    vec3 L=normalize(uKeyDir); float nl=max(dot(N,L),0.0); diff+=uKeyCol*nl;
+    spec+=uKeyCol*pow(max(dot(N,normalize(L+V)),0.0),shin)*nl*(1.0-rough*0.7);
+    for(int i=0;i<8;i++){
+      vec3 lv=uPL[i]-vW; float d2=dot(lv,lv); vec3 l=lv*inversesqrt(d2); float att=1.0/(1.0+d2*3.0);
+      float n2=max(dot(N,l),0.0); diff+=uPC[i]*n2*att; spec+=uPC[i]*pow(max(dot(N,normalize(l+V)),0.0),shin)*att*n2;
+    }
+    vec3 F0=mix(vec3(0.04),base,metal);
+    float fres=pow(1.0-max(dot(N,V),0.0),5.0);
+    vec3 F=F0+(1.0-F0)*fres*(1.0-rough);
+    vec3 col;
+    if(uTexMode==2){ col=base*1.25; }
+    else {
+      vec3 R=reflect(-V,N);
+      vec3 env=envLook(R);
+      env=mix(env,vec3(0.07,0.06,0.15),rough);
+      col=base*diff*(1.0-metal)+spec*mix(vec3(1.0),base,metal)*1.2+env*F*(metal>0.5?1.0:0.5)+base*emis;
+    }
+    col=aces(col*1.15);
+    o=vec4(pow(col,vec3(1.0/2.2)),uAlpha);
+  }`;
+  const VS_SKY = `#version 300 es
+  out vec2 vP; void main(){ vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2))*2.0-1.0; vP=p; gl_Position=vec4(p,0.999,1.0); }`;
+  const FS_SKY = `#version 300 es
+  precision highp float; in vec2 vP; out vec4 o; uniform mat4 uInvVP; uniform vec3 uCam;
+  ${SPACE_GLSL}
+  vec3 sky(vec3 d){
+    vec3 col=space(d,5,true);
+    vec3 pc=normalize(vec3(-0.44,-0.34,-0.83))*100.0; float pr=10.0; vec3 PL=normalize(vec3(0.55,0.35,0.75)); float tp=1e9;
+    float t=dot(pc,d); float d2=dot(pc,pc)-t*t;
+    if(t>0.0 && d2<pr*pr){
+      float th=sqrt(pr*pr-d2); tp=t-th; vec3 n=normalize(d*tp-pc);
+      float lit=max(dot(n,PL),0.0);
+      float lat=dot(n,normalize(vec3(0.15,1.0,0.25)));
+      float bands=0.5+0.5*sin(lat*24.0+fbm(n*3.0,4)*4.0);
+      vec3 pcol=mix(vec3(0.5,0.22,0.16),vec3(0.95,0.78,0.55),bands);
+      col=pcol*(pow(lit,0.8)*1.2+0.03);
+      float rim=pow(1.0-max(dot(n,-d),0.0),3.0);
+      col+=vec3(0.35,0.6,1.0)*rim*(0.1+lit*0.9);
+    }
+    vec3 rn=normalize(vec3(0.22,1.0,0.4)); float dn=dot(d,rn);
+    if(abs(dn)>1e-4){
+      float tr=dot(pc,rn)/dn;
+      if(tr>0.0 && tr<tp){
+        vec3 rp=d*tr; float rr=length(rp-pc)/pr;
+        if(rr>1.35 && rr<2.35){
+          float ring=0.55+0.3*sin(rr*42.0)+0.15*sin(rr*117.0);
+          float a=smoothstep(1.35,1.45,rr)*smoothstep(2.35,2.2,rr)*clamp(ring,0.0,1.0)*0.8;
+          float ts=dot(pc-rp,PL); float sd2=dot(pc-rp,pc-rp)-ts*ts; float shd=(ts>0.0&&sd2<pr*pr)?0.12:1.0;
+          col=mix(col,vec3(0.95,0.8,0.6)*shd,a);
+        }
+      }
+    }
+    // small moon
+    vec3 mc=normalize(vec3(0.52,-0.5,-0.69))*100.0; float mr=3.2; float tm=dot(mc,d); float dm=dot(mc,mc)-tm*tm;
+    if(tm>0.0 && dm<mr*mr){ vec3 n=normalize(d*(tm-sqrt(mr*mr-dm))-mc); float lit=max(dot(n,normalize(vec3(0.3,0.4,0.85))),0.0); float cr=fbm(n*9.0,3); col=vec3(0.75,0.74,0.72)*(0.55+0.45*cr)*(lit+0.01); }
+    return col;
+  }
+  void main(){ vec4 p=uInvVP*vec4(vP,1.0,1.0); vec3 d=normalize(p.xyz/p.w-uCam); vec3 c=aces(sky(d)); o=vec4(pow(c,vec3(1.0/2.2)),1.0); }`;
+  const FS_ENV = `#version 300 es
+  precision highp float; in vec2 vP; out vec4 o;
+  ${SPACE_GLSL}
+  void main(){ vec2 uv=vP*0.5+0.5; float ph=(uv.x-0.5)*6.2831853; float lat=(uv.y-0.5)*3.1415927;
+    vec3 d=vec3(cos(lat)*sin(ph),sin(lat),-cos(lat)*cos(ph));
+    vec3 c=space(d,4,false)*2.2+vec3(0.05,0.05,0.09); o=vec4(c*0.5,1.0); }`;
+  const FS_BLIT = `#version 300 es
+  precision mediump float; in vec2 vP; out vec4 o; uniform sampler2D uTex;
+  void main(){ o=texture(uTex,vP*0.5+0.5); }`;
+  const VS_HOLE = `#version 300 es
+  layout(location=0) in vec3 aPos; layout(location=4) in vec2 aUV;
+  uniform mat4 uModel; uniform mat4 uVP; out vec2 vUV;
+  void main(){ vUV=aUV; gl_Position=uVP*uModel*vec4(aPos,1.0); }`;
+  const FS_HOLE = `#version 300 es
+  precision highp float; in vec2 vUV; out vec4 o; uniform float uT; uniform float uPow; uniform float uFlash;
+  void main(){
+    vec2 p=vUV*2.0-1.0; float r=length(p); if(r>1.0) discard;
+    float a=atan(p.y,p.x);
+    float spin=uT*(2.2+uPow*5.0);
+    float sw=a*2.0+4.2/(r+0.12)-spin;
+    float arms=pow(0.5+0.5*sin(sw),2.5);
+    float fine=0.5+0.5*sin(a*7.0+9.0/(r+0.1)-spin*1.7);
+    float disk=smoothstep(1.0,0.5,r)*smoothstep(0.2,0.34,r);
+    vec3 hot=vec3(1.0,0.72,0.35), mid=vec3(0.85,0.3,1.0), cold=vec3(0.25,0.7,1.0);
+    vec3 col=mix(mid,hot,smoothstep(0.62,0.3,r));
+    col=mix(col,cold,smoothstep(0.65,0.95,r)*0.7);
+    float lum=(arms*0.85+fine*0.25)*disk*(0.55+uPow*1.6);
+    float ring=exp(-pow((r-0.275)*26.0,2.0))*(0.7+uPow*1.3+uFlash*2.5);
+    float wobble=1.0+0.08*sin(uT*6.0)*uPow;
+    float hole=smoothstep(0.235*wobble,0.195*wobble,r);
+    vec3 em=(col*lum+vec3(1.0,0.92,0.82)*ring+vec3(0.9,0.6,1.0)*uFlash*disk*1.5)*(1.0-hole);
+    float alpha=max(disk*0.3,hole)*smoothstep(1.0,0.85,r);
+    o=vec4(em,alpha);
+  }`;
+  const VS_SPR = `#version 300 es
+  layout(location=0) in vec2 aC; layout(location=1) in vec4 aPS; layout(location=2) in vec3 aCol;
+  uniform mat4 uVP; uniform vec3 uRight; uniform vec3 uUp; out vec2 vUV; out vec3 vCol;
+  void main(){ vUV=aC; vCol=aCol; vec3 p=aPS.xyz+(uRight*aC.x+uUp*aC.y)*aPS.w; gl_Position=uVP*vec4(p,1.0); }`;
+  const FS_SPR = `#version 300 es
+  precision mediump float; in vec2 vUV; in vec3 vCol; out vec4 o;
+  void main(){ float d=length(vUV); float a=max(0.0,1.0-d); a=a*a*a; o=vec4(vCol*a,1.0); }`;
+
+  // ---------- geometry builders ----------
+  class Geo {
+    constructor() { this.p = []; this.n = []; this.c = []; this.m = []; this.u = []; }
+    add(prim, M, col, mat) {
+      const N = normalMat(M);
+      for (let i = 0; i < prim.p.length; i += 3) {
+        const p = xf(M, [prim.p[i], prim.p[i + 1], prim.p[i + 2]]);
+        const nn = prim.n, n = norm([N[0] * nn[i] + N[3] * nn[i + 1] + N[6] * nn[i + 2], N[1] * nn[i] + N[4] * nn[i + 1] + N[7] * nn[i + 2], N[2] * nn[i] + N[5] * nn[i + 1] + N[8] * nn[i + 2]]);
+        this.p.push(p[0], p[1], p[2]); this.n.push(n[0], n[1], n[2]); this.c.push(col[0], col[1], col[2]); this.m.push(mat[0], mat[1], mat[2], 0);
+        const ui = (i / 3) * 2; this.u.push(prim.uv ? prim.uv[ui] : 0, prim.uv ? prim.uv[ui + 1] : 0);
+      }
+      return this;
+    }
+  }
+  function primBox() {
+    const p = [], n = [];
+    const faces = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    for (const f of faces) {
+      const U = f[0] ? [0, 1, 0] : [1, 0, 0], V = f[2] ? [0, 1, 0] : [0, 0, 1];
+      const c = (a, b) => [f[0] * 0.5 + U[0] * a + V[0] * b, f[1] * 0.5 + U[1] * a + V[1] * b, f[2] * 0.5 + U[2] * a + V[2] * b];
+      const q = [c(-0.5, -0.5), c(0.5, -0.5), c(0.5, 0.5), c(-0.5, -0.5), c(0.5, 0.5), c(-0.5, 0.5)];
+      for (const v of q) { p.push(...v); n.push(...f); }
+    }
+    return { p, n };
+  }
+  function primCyl(seg = 24, rTop = 1, caps = true) {
+    const p = [], n = [], k = 1 - rTop;
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1);
+      const b0 = [c0, 0, s0], b1 = [c1, 0, s1], t0 = [c0 * rTop, 1, s0 * rTop], t1 = [c1 * rTop, 1, s1 * rTop];
+      const n0 = norm([c0, k, s0]), n1 = norm([c1, k, s1]);
+      p.push(...b0, ...b1, ...t1, ...b0, ...t1, ...t0); n.push(...n0, ...n1, ...n1, ...n0, ...n1, ...n0);
+      if (caps) {
+        p.push(0, 1, 0, ...t0, ...t1); n.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+        p.push(0, 0, 0, ...b1, ...b0); n.push(0, -1, 0, 0, -1, 0, 0, -1, 0);
+      }
+    }
+    return { p, n };
+  }
+  function primSphere(seg = 24) {
+    const p = [], n = [], rows = seg / 2;
+    const pt = (i, j) => { const th = j / rows * Math.PI, ph = i / seg * Math.PI * 2; return [Math.sin(th) * Math.cos(ph), Math.cos(th), Math.sin(th) * Math.sin(ph)]; };
+    for (let j = 0; j < rows; j++) for (let i = 0; i < seg; i++) {
+      const a = pt(i, j), b = pt(i + 1, j), c = pt(i + 1, j + 1), d = pt(i, j + 1);
+      p.push(...a, ...b, ...c, ...a, ...c, ...d); n.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+    return { p, n };
+  }
+  function primExtrude(pts, h) {
+    const p = [], n = [];
+    let cx = 0, cz = 0; for (const q of pts) { cx += q[0]; cz += q[1]; } cx /= pts.length; cz /= pts.length;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      let nx = b[1] - a[1], nz = -(b[0] - a[0]); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+      if (nx * ((a[0] + b[0]) / 2 - cx) + nz * ((a[1] + b[1]) / 2 - cz) < 0) { nx = -nx; nz = -nz; }
+      p.push(a[0], 0, a[1], b[0], 0, b[1], b[0], h, b[1], a[0], 0, a[1], b[0], h, b[1], a[0], h, a[1]);
+      for (let k = 0; k < 6; k++) n.push(nx, 0, nz);
+      p.push(cx, h, cz, a[0], h, a[1], b[0], h, b[1]); n.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+      p.push(cx, 0, cz, b[0], 0, b[1], a[0], 0, a[1]); n.push(0, -1, 0, 0, -1, 0, 0, -1, 0);
+    }
+    return { p, n };
+  }
+  function primAnnulus(r1, r2, seg = 32) {
+    const p = [], n = [];
+    for (let i = 0; i < seg; i++) {
+      const a0 = i / seg * Math.PI * 2, a1 = (i + 1) / seg * Math.PI * 2;
+      const i0 = [Math.cos(a0) * r1, 0, Math.sin(a0) * r1], i1 = [Math.cos(a1) * r1, 0, Math.sin(a1) * r1], o0 = [Math.cos(a0) * r2, 0, Math.sin(a0) * r2], o1 = [Math.cos(a1) * r2, 0, Math.sin(a1) * r2];
+      p.push(...i0, ...o0, ...o1, ...i0, ...o1, ...i1); for (let k = 0; k < 6; k++) n.push(0, 1, 0);
+    }
+    return { p, n };
+  }
+  function primQuadXZ(x0, z0, x1, z1) {
+    return { p: [x0, 0, z0, x1, 0, z0, x1, 0, z1, x0, 0, z0, x1, 0, z1, x0, 0, z1], n: [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], uv: [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1] };
+  }
+  function primQuadXY(w, h) {
+    return { p: [-w / 2, -h / 2, 0, w / 2, -h / 2, 0, w / 2, h / 2, 0, -w / 2, -h / 2, 0, w / 2, h / 2, 0, -w / 2, h / 2, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], uv: [0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0] };
+  }
+  // box spanning p0->p1 with square cross-section
+  function beamM(p0, p1, th) {
+    const d = sub(p1, p0), L = Math.hypot(d[0], d[1], d[2]) || 1e-6, u = scl(d, 1 / L);
+    const a = Math.abs(u[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+    const v = norm(cross(u, a)), w = cross(u, v), m = scl(addv(p0, p1), 0.5);
+    return [v[0] * th, v[1] * th, v[2] * th, 0, w[0] * th, w[1] * th, w[2] * th, 0, u[0] * L, u[1] * L, u[2] * L, 0, m[0], m[1], m[2], 1];
+  }
+  function capsulePoly(rb, rt, len, n = 12) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const a = Math.PI / 2 + Math.PI * i / n; pts.push([Math.cos(a) * rb, Math.sin(a) * rb]); }
+    for (let i = 0; i <= n; i++) { const a = -Math.PI / 2 + Math.PI * i / n; pts.push([len + Math.cos(a) * rt, Math.sin(a) * rt]); }
+    return pts;
+  }
+  const MAT = { chrome: [1, 0.14, 0], darkMetal: [0.9, 0.42, 0], plastic: [0, 0.32, 0], rubber: [0, 0.85, 0], ball: [1, 0.04, 0] };
+
+  function init3D() {
+    gl = cv3.getContext('webgl2', { antialias: true, stencil: true, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    const mk = (vs, fs) => {
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error('Shader: ' + gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('Link: ' + gl.getProgramInfoLog(p));
+      const u = {}; const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+      for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace('[0]', ''); u[nm] = gl.getUniformLocation(p, info.name); }
+      return { p, u };
+    };
+    const progMain = mk(VS_MAIN, FS_MAIN), progSky = mk(VS_SKY, FS_SKY), progSpr = mk(VS_SPR, FS_SPR), progEnv = mk(VS_SKY, FS_ENV), progBlit = mk(VS_SKY, FS_BLIT), progHole = mk(VS_HOLE, FS_HOLE);
+    const mesh = g => {
+      const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+      const put = (loc, arr, size) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); };
+      put(0, g.p, 3); put(1, g.n, 3); put(2, g.c, 3); put(3, g.m, 4); put(4, g.u, 2);
+      gl.bindVertexArray(null); return { vao, count: g.p.length / 3 };
+    };
+    const I = M4.id(), T = M4.T, Sc = M4.Sc;
+    // ---- static table geometry ----
+    const g = new Geo();
+    g.add(primBox(), mulAll(T(0, -0.47, 0), Sc(4.96, 0.9, 8.98)), lin('#0b0d1c'), MAT.darkMetal);
+    g.add(primBox(), mulAll(T(0, -0.93, 0), Sc(5.2, 0.06, 9.2)), lin('#3a4060'), MAT.chrome);
+    for (const sx of [-1, 1]) {
+      g.add(primBox(), mulAll(T(sx * 2.44, 0.12, 0), Sc(0.12, 0.3, 8.98)), lin('#b8c0dc'), MAT.chrome);
+      g.add(primBox(), mulAll(T(sx * 2.46, -0.3, 0), Sc(0.06, 0.06, 8.98)), lin('#29d9ff'), [0, 0.3, 2.5]);
+    }
+    g.add(primBox(), mulAll(T(0, 0.13, 4.52), Sc(4.96, 0.26, 0.14)), lin('#b8c0dc'), MAT.chrome);
+    g.add(primBox(), mulAll(T(0, 0.08, -4.52), Sc(4.96, 0.18, 0.14)), lin('#b8c0dc'), MAT.chrome);
+    // walls
+    for (const s of segs) {
+      if (!s.draw) continue;
+      const st = wallStyle(s), h = hgt3(st.h), r = s.r * S3;
+      const a = [tx(s.ax), 0, tz(s.ay)], b = [tx(s.bx), 0, tz(s.by)];
+      const len = Math.hypot(b[0] - a[0], b[2] - a[2]), ang = Math.atan2(b[2] - a[2], b[0] - a[0]);
+      const mid = [(a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2];
+      let col, mat;
+      if (st.type === 'rail') { col = lin('#a8b2d8'); mat = MAT.chrome; }
+      else if (st.type === 'gate') { col = lin('#ffcf4a'); mat = [1, 0.2, 0.15]; }
+      else if (st.type === 'rubberY') { col = lin('#ffcf4a'); mat = [0, 0.55, 0.45]; }
+      else if (st.type === 'rubberP') { col = lin('#ff3ce6'); mat = [0, 0.5, 0.55]; }
+      else { col = lin(s.color); mat = [0, 0.25, 1.15]; }
+      if (len > 1e-4) g.add(primBox(), mulAll(T(mid[0], h / 2, mid[2]), M4.rY(-ang), Sc(len, h, 2 * r)), col, mat);
+      for (const p of [a, b]) g.add(primCyl(14), mulAll(T(p[0], 0, p[2]), Sc(r, h, r)), col, mat);
+      if (st.type === 'rail' && len > 1e-4) g.add(primBox(), mulAll(T(mid[0], h + 0.008, mid[2]), M4.rY(-ang), Sc(len + r, 0.016, r * 1.1)), lin('#3a6dff'), [0, 0.3, 2.2]);
+    }
+    for (const sl of slings) {
+      const pts = [sl.A, sl.B, sl.C].map(q => [tx(q[0]), tz(q[1])]);
+      g.add(primExtrude(pts, 0.11), I, lin('#3a1050'), [0, 0.3, 0.55]);
+      g.add(primExtrude(pts, 0.004), T(0, 0.11, 0), lin('#ff8af0'), [0, 0.3, 0.9]);
+    }
+    for (const b of bumpers) g.add(primCyl(32), mulAll(T(tx(b.x), 0, tz(b.y)), Sc(0.27, 0.025, 0.27)), lin('#6a7090'), MAT.chrome);
+    g.add(primAnnulus(0.13, 0.18), T(tx(SAUCER.x), 0.004, tz(SAUCER.y)), lin('#c0c6e0'), MAT.chrome);
+    g.add(primCyl(24, 1, false), mulAll(T(tx(SAUCER.x), 0.004, tz(SAUCER.y)), Sc(0.18, 0.025, 0.18)), lin('#c0c6e0'), MAT.chrome);
+    for (const ap of [[[20, 790], [132, 815], [132, 880], [20, 880]], [[425, 790], [312, 815], [312, 880], [425, 880]]]) {
+      const pts = ap.map(q => [tx(q[0]), tz(q[1])]);
+      g.add(primExtrude(pts, 0.07), I, lin('#10132a'), [0.85, 0.5, 0]);
+      for (let i = 0; i < ap.length; i++) {
+        const a = pts[i], b = pts[(i + 1) % pts.length];
+        g.add(primBox(), beamM([a[0], 0.072, a[1]], [b[0], 0.072, b[1]], 0.018), lin('#b8c0dc'), MAT.chrome);
+      }
+      const cx = pts.reduce((s, q) => s + q[0], 0) / pts.length, cz = pts.reduce((s, q) => s + q[1], 0) / pts.length;
+      g.add(primBox(), mulAll(T(cx, 0.073, cz + 0.05), Sc(0.5, 0.004, 0.03)), lin('#ff3ce6'), [0, 0.3, 1.6]);
+      g.add(primBox(), mulAll(T(cx, 0.073, cz + 0.13), Sc(0.5, 0.004, 0.03)), lin('#29d9ff'), [0, 0.3, 1.6]);
+    }
+    // shooter lane housing at bottom
+    g.add(primBox(), mulAll(T(tx(LANE_X), 0.05, tz(870)), Sc(0.34, 0.1, 0.2)), lin('#3a4060'), MAT.chrome);
+    const staticMesh = mesh(g);
+    // ---- playfield ----
+    const pf = new Geo().add(primQuadXZ(tx(0), tz(0), tx(480), tz(880)), I, [1, 1, 1], [0, 0.55, 0.18]);
+    const pfMesh = mesh(pf);
+    const pfCanvas = document.createElement('canvas'); const PFK = 2.2;
+    pfCanvas.width = Math.round(W * PFK); pfCanvas.height = Math.round(H * PFK);
+    const pfx = pfCanvas.getContext('2d'); pfx.setTransform(PFK, 0, 0, PFK, 0, 0); paintPlayfield(pfx, true);
+    const mkTex = (src, mip) => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (mip) {
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        const an = gl.getExtension('EXT_texture_filter_anisotropic');
+        if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      } else gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      return t;
+    };
+    const pfTex = mkTex(pfCanvas, true);
+    // ---- backbox with score display ----
+    const bbz = tz(0) - 0.5, BB_H = 2.5;
+    const bbG = new Geo();
+    bbG.add(primBox(), mulAll(T(0, BB_H / 2, 0), Sc(4.9, BB_H, 0.5)), lin('#0b0d1c'), MAT.darkMetal);
+    bbG.add(primBox(), mulAll(T(0, BB_H + 0.04, 0), Sc(5.0, 0.08, 0.6)), lin('#b8c0dc'), MAT.chrome);
+    for (const sx of [-1, 1]) bbG.add(primBox(), mulAll(T(sx * 2.47, BB_H / 2, 0.02), Sc(0.08, BB_H, 0.56)), lin('#b8c0dc'), MAT.chrome);
+    bbG.add(primBox(), mulAll(T(0, 0.12, 0.27), Sc(4.6, 0.05, 0.02)), lin('#ff3ce6'), [0, 0.3, 2.0]);
+    const bbMesh = mesh(bbG);
+    const scrMesh = mesh(new Geo().add(primQuadXY(4.5, 2.1), I, [1, 1, 1], [0, 1, 0]));
+    const bbM = mulAll(tableM, T(0, 0, bbz), M4.rX(-TILT));
+    const scrM = M4.mul(bbM, T(0, BB_H / 2 + 0.02, 0.252));
+    const dmd = document.createElement('canvas'); dmd.width = 900; dmd.height = 420;
+    const dmdx = dmd.getContext('2d');
+    const dmdTex = mkTex(dmd, false);
+    // ---- dynamic meshes ----
+    const ballMesh = mesh(new Geo().add(primSphere(36), I, lin('#e6e9f2'), MAT.ball));
+    const flipG = new Geo();
+    const f0 = flippers[0];
+    const body = capsulePoly(f0.rb * S3, f0.rt * S3, f0.len * S3);
+    flipG.add(primExtrude(body, 0.12), T(0, 0.015, 0), lin('#f4f4fa'), MAT.plastic);
+    flipG.add(primExtrude(capsulePoly((f0.rb + 1.6) * S3, (f0.rt + 1.6) * S3, f0.len * S3), 0.065), T(0, 0.04, 0), lin('#ff2a5a'), [0, 0.8, 0.25]);
+    flipG.add(primExtrude(capsulePoly((f0.rb - 3.5) * S3, (f0.rt - 2) * S3, f0.len * S3 * 0.92), 0.004), T(0, 0.135, 0), lin('#ff3c6a'), [0, 0.3, 0.6]);
+    flipG.add(primCyl(18), mulAll(T(0, 0.135, 0), Sc(0.04, 0.025, 0.04)), lin('#d8dce8'), MAT.chrome);
+    const flipMesh = mesh(flipG);
+    const bumperMeshes = bumpers.map(b => {
+      const bg = new Geo(), c = lin(b.col);
+      bg.add(primCyl(36), mulAll(T(0, 0.02, 0), Sc(0.2, 0.15, 0.2)), c, [0, 0.25, 0.3]);
+      bg.add(primCyl(36), mulAll(T(0, 0.07, 0), Sc(0.24, 0.022, 0.24)), lin('#c8cce0'), MAT.chrome);
+      bg.add(primCyl(36), mulAll(T(0, 0.17, 0), Sc(0.235, 0.04, 0.235)), lin('#f2f4ff'), MAT.plastic);
+      bg.add(primCyl(36, 0.6), mulAll(T(0, 0.21, 0), Sc(0.16, 0.03, 0.16)), c, [0, 0.25, 0.7]);
+      return mesh(bg);
+    });
+    const dropMesh = mesh(new Geo().add(primBox(), I, lin('#3ddc6a'), [0, 0.3, 0.45]).add(primBox(), mulAll(T(-0.051, 0, 0), Sc(0.004, 0.7, 0.8)), lin('#e8fff0'), [0, 0.3, 0.6]));
+    const plG = new Geo();
+    plG.add(primCyl(20), M4.rX(Math.PI / 2), lin('#c8cce0'), MAT.chrome); // will be scaled
+    const plRodMesh = mesh(plG);
+    const plTipMesh = mesh(new Geo().add(primCyl(24), mulAll(M4.rX(Math.PI / 2), Sc(0.12, 0.05, 0.12)), lin('#e8ecff'), MAT.chrome));
+    const knobMesh = mesh(new Geo().add(primSphere(20), Sc(0.09, 0.09, 0.09), lin('#ff2a5a'), [0, 0.2, 0.3]));
+    const sprG = new Geo();
+    const coils = 9, segN = coils * 16;
+    for (let i = 0; i < segN; i++) {
+      const p = t => { const a = t / segN * coils * Math.PI * 2; return [Math.cos(a) * 0.075, Math.sin(a) * 0.075, t / segN]; };
+      sprG.add(primBox(), beamM(p(i), p(i + 1), 0.018), lin('#ff6a8a'), [1, 0.25, 0.1]);
+    }
+    const springMesh = mesh(sprG);
+    const HOLE_R = 0.42;
+    const holeMesh = mesh(new Geo().add(primQuadXZ(-HOLE_R, -HOLE_R, HOLE_R, HOLE_R), I, [1, 1, 1], [0, 0, 0]));
+    const discMesh = mesh(new Geo().add(primCyl(24), I, [1, 1, 1], [0, 0.2, 0]));
+    const arrowMesh = mesh(new Geo().add(primExtrude([[12, 0], [-8, -8], [-4, 0], [-8, 8]].map(q => [q[0] * S3, q[1] * S3]), 1), I, [1, 1, 1], [0, 0.2, 0]));
+    // sprites
+    const sprVAO = gl.createVertexArray(); gl.bindVertexArray(sprVAO);
+    const cb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, cb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    const MAXSPR = 512, sprData = new Float32Array(MAXSPR * 7);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ib); gl.bufferData(gl.ARRAY_BUFFER, sprData.byteLength, gl.DYNAMIC_DRAW);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 28, 0); gl.vertexAttribDivisor(1, 1);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 28, 16); gl.vertexAttribDivisor(2, 1);
+    gl.bindVertexArray(null);
+    const skyVAO = gl.createVertexArray();
+    // bake reflection environment once (equirectangular)
+    const mkRT = (w, h) => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+      const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) throw new Error('framebuffer incomplete');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); return { t, fb, w, h };
+    };
+    const envRT = mkRT(512, 256);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, envRT.fb); gl.viewport(0, 0, 512, 256);
+    gl.disable(gl.DEPTH_TEST); gl.useProgram(progEnv.p); gl.bindVertexArray(skyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    // shadow projection onto playfield plane (table space)
+    const h0 = 0.002, L = LIGHT_T;
+    const shadowP = [1, 0, 0, 0, -L[0] / L[1], 0, -L[2] / L[1], 0, 0, 0, 1, 0, L[0] / L[1] * h0, h0, L[2] / L[1] * h0, 1];
+    R3 = { progMain, progSky, progSpr, progBlit, progHole, holeMesh, envRT, mkRT, skyRT: null, skyDirty: true, staticMesh, pfMesh, pfTex, bbMesh, scrMesh, bbM, scrM, dmd, dmdx, dmdTex, ballMesh, flipMesh, bumperMeshes, dropMesh, plRodMesh, plTipMesh, knobMesh, springMesh, discMesh, arrowMesh, sprVAO, ib, sprData, MAXSPR, skyVAO, shadowP, cam: null, dmdKey: '', dmdT: 0 };
+    cv3.addEventListener('webglcontextlost', e => { e.preventDefault(); use3D = false; cv3.style.display = 'none'; cv2.style.display = 'block'; resize(); });
+    return true;
+  }
+
+  // ---------- camera ----------
+  const FIT_T = [[20, 222], [460, 222], [240, 2], [80, 80], [400, 80], [20, 880], [460, 880], [240, 880]];
+  function fitCamera(cw, ch) {
+    const v = VIEWS[viewIdx], asp = cw / ch, fov = v.fov * Math.PI / 180;
+    const tgtL = [0, 0, tz(v.ty)], dL = [0, Math.sin(v.el * Math.PI / 180), Math.cos(v.el * Math.PI / 180)], upL = [0, Math.cos(v.el * Math.PI / 180), -Math.sin(v.el * Math.PI / 180)];
+    const tgt = xf(tableM, tgtL), dir = xfd(tableM, dL), up = xfd(tableM, upL);
+    const pts = [];
+    for (const [x, y] of FIT_T) { pts.push(xf(tableM, [tx(x), 0, tz(y)])); pts.push(xf(tableM, [tx(x), 0.3, tz(y)])); }
+    pts.push(xf(tableM, [0, 0.26, 4.6]));
+    const proj0 = M4.persp(fov, asp, 0.05, 300);
+    const ext = dist => {
+      const eye = addv(tgt, scl(dir, dist)), view = M4.lookAt(eye, tgt, up), vp = M4.mul(proj0, view);
+      let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
+      for (const p of pts) {
+        const X = vp[0] * p[0] + vp[4] * p[1] + vp[8] * p[2] + vp[12], Y = vp[1] * p[0] + vp[5] * p[1] + vp[9] * p[2] + vp[13], Wc = vp[3] * p[0] + vp[7] * p[1] + vp[11] * p[2] + vp[15];
+        if (Wc <= 0.05) return null;
+        const nx = X / Wc, ny = Y / Wc; a = Math.min(a, nx); b = Math.max(b, nx); c = Math.min(c, ny); d = Math.max(d, ny);
+      }
+      return { eye, view, minX: a, maxX: b, minY: c, maxY: d };
+    };
+    const mx = 0.97, my = coarse ? 0.9 : 0.95;
+    let lo = 1, hi = 120;
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2, e = ext(mid);
+      if (e && (e.maxX - e.minX) / 2 <= mx && (e.maxY - e.minY) / 2 <= my) hi = mid; else lo = mid;
+    }
+    const e = ext(hi);
+    const proj = proj0.slice(); proj[8] += (e.maxX + e.minX) / 2; proj[9] += (e.maxY + e.minY) / 2 + (coarse ? -0.03 : 0);
+    return { eye: e.eye, tgt, up, proj, dist: hi };
+  }
+  function cycleView() {
+    viewChosen = true; viewIdx = (viewIdx + 1) % VIEWS.length;
+    say('VIEW: ' + VIEWS[viewIdx].name, 1.2);
+    resize();
+  }
+
+  // ---------- DMD (backbox score screen) ----------
+  function drawDMD(force) {
+    const key = [S.mode, S.score, S.ballNum, S.rank, S.mult, currentMsg(), S.paused, S.tilted].join('|');
+    if (!force && key === R3.dmdKey) return;
+    const now = performance.now(); if (!force && now - R3.dmdT < 80) return;
+    R3.dmdKey = key; R3.dmdT = now;
+    const c = R3.dmdx, w = 900, h = 420;
+    c.fillStyle = '#040208'; c.fillRect(0, 0, w, h);
+    let g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, '#16052a'); g.addColorStop(0.5, '#09113a'); g.addColorStop(1, '#16052a');
+    c.fillStyle = g; c.fillRect(0, 0, w, 120);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = '900 64px system-ui,Segoe UI,Arial'; c.fillStyle = '#bff7ff'; c.shadowColor = '#29d9ff'; c.shadowBlur = 24; c.fillText('NEBULA  PATROL', w / 2, 62);
+    c.shadowBlur = 0;
+    c.fillStyle = '#0a0602'; c.fillRect(30, 140, w - 60, 250);
+    c.font = '700 120px "Courier New",monospace'; c.fillStyle = '#ffb02e'; c.shadowColor = '#ff8a00'; c.shadowBlur = 20;
+    c.fillText(fmt(S.score), w / 2, 225);
+    c.shadowBlur = 8;
+    c.font = '700 34px "Courier New",monospace';
+    const info = S.mode === 'play' ? 'BALL ' + S.ballNum + '/' + BALLS_PER_GAME + '   ' + RANKS[S.rank] + '   x' + S.mult : 'HIGH ' + fmt(S.hi);
+    c.fillText(info, w / 2, 312);
+    c.fillStyle = '#ff7a2e'; c.font = '700 30px "Courier New",monospace';
+    let m = currentMsg(); if (m.length > 40) m = m.slice(0, 40);
+    c.fillText(m, w / 2, 360);
+    c.shadowBlur = 0;
+    c.fillStyle = 'rgba(0,0,0,0.38)';
+    for (let y = 140; y < 390; y += 5) c.fillRect(30, y, w - 60, 1.6);
+    for (let x = 30; x < w - 30; x += 5) c.fillRect(x, 140, 1.6, 250);
+    gl.bindTexture(gl.TEXTURE_2D, R3.dmdTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, R3.dmd);
+  }
+
+  // ---------- 3D frame ----------
+  function render3D() {
+    const cw = cv3.width, ch = cv3.height;
+    if (!R3.cam) R3.cam = fitCamera(cw, ch);
+    const cam = R3.cam;
+    const right0 = norm(cross(cam.up, sub(cam.eye, cam.tgt)));
+    const shk = [S.shakeX * 0.006, S.shakeY * 0.006];
+    const eye = addv(addv(cam.eye, scl(right0, shk[0])), scl(cam.up, shk[1]));
+    const tgt = addv(addv(cam.tgt, scl(right0, shk[0])), scl(cam.up, shk[1]));
+    const view = M4.lookAt(eye, tgt, cam.up), vp = M4.mul(cam.proj, view);
+    const camRight = [view[0], view[4], view[8]], camUp = [view[1], view[5], view[9]];
+    drawDMD(false);
+    gl.viewport(0, 0, cw, ch);
+    gl.clearColor(0, 0, 0, 1); gl.clearStencil(0);
+    gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+    // sky
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.disable(gl.CULL_FACE);
+    gl.bindVertexArray(R3.skyVAO);
+    if (!R3.skyRT || R3.skyRT.w !== cw || R3.skyRT.h !== ch || R3.skyDirty) {
+      if (!R3.skyRT || R3.skyRT.w !== cw || R3.skyRT.h !== ch) {
+        if (R3.skyRT) { gl.deleteTexture(R3.skyRT.t); gl.deleteFramebuffer(R3.skyRT.fb); }
+        R3.skyRT = R3.mkRT(cw, ch);
+      }
+      const vp0 = M4.mul(cam.proj, M4.lookAt(cam.eye, cam.tgt, cam.up));
+      gl.bindFramebuffer(gl.FRAMEBUFFER, R3.skyRT.fb); gl.viewport(0, 0, cw, ch);
+      gl.useProgram(R3.progSky.p);
+      gl.uniformMatrix4fv(R3.progSky.u.uInvVP, false, new Float32Array(M4.inv(vp0)));
+      gl.uniform3fv(R3.progSky.u.uCam, cam.eye);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, cw, ch);
+      R3.skyDirty = false;
+    }
+    gl.useProgram(R3.progBlit.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R3.skyRT.t);
+    gl.uniform1i(R3.progBlit.u.uTex, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // main
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL);
+    const P = R3.progMain, u = P.u;
+    gl.useProgram(P.p);
+    gl.uniformMatrix4fv(u.uVP, false, new Float32Array(vp));
+    gl.uniform3fv(u.uCam, eye);
+    gl.uniform3fv(u.uKeyDir, xfd(tableM, LIGHT_T));
+    gl.uniform3fv(u.uKeyCol, [1.05, 0.98, 0.92]);
+    gl.uniform1i(u.uEnv, 1); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, R3.envRT.t);
+    gl.uniform1i(u.uTex, 0); gl.activeTexture(gl.TEXTURE0);
+    // point lights
+    const PL = [], PC = [];
+    const wp = (x, y, hgt) => xf(tableM, [tx(x), hgt, tz(y)]);
+    for (const b of bumpers) { const c = lin(b.col), k = 0.18 + b.flash * 9; PL.push(...wp(b.x, b.y, 0.45)); PC.push(c[0] * k, c[1] * k, c[2] * k); }
+    for (const sl of slings) { const k = sl.s.flash * 10; const c = lin('#ff3ce6'); PL.push(...wp((sl.A[0] + sl.C[0]) / 2, (sl.A[1] + sl.C[1]) / 2, 0.3)); PC.push(c[0] * k, c[1] * k, c[2] * k); }
+    const sauOn = ball.held > 0 || (S.mode === 'play' && MISSIONS[S.missionIdx].type === 'saucer');
+    { const c = lin('#b24bff'), k = sauOn ? 1.2 + 0.8 * Math.sin(S.time * 8) : 0.05; PL.push(...wp(SAUCER.x, SAUCER.y, 0.25)); PC.push(c[0] * k, c[1] * k, c[2] * k); }
+    PL.push(...wp(222, 700, 0.9)); PC.push(0.55, 0.42, 0.35);
+    PL.push(...wp(222, 160, 1.0)); PC.push(0.2, 0.42, 0.65);
+    gl.uniform3fv(u.uPL, new Float32Array(PL)); gl.uniform3fv(u.uPC, new Float32Array(PC));
+    const draw = (m, model, o = {}) => {
+      gl.uniformMatrix4fv(u.uModel, false, new Float32Array(model));
+      gl.uniformMatrix3fv(u.uNormM, false, normalMat(model));
+      gl.uniform3fv(u.uTint, o.tint || [1, 1, 1]);
+      gl.uniform1f(u.uEm, o.em || 0);
+      gl.uniform1f(u.uAlpha, o.alpha == null ? 1 : o.alpha);
+      gl.uniform1i(u.uTexMode, o.tex ? o.texMode || 1 : 0);
+      gl.uniform1i(u.uFlat, o.flat ? 1 : 0);
+      if (o.tex) gl.bindTexture(gl.TEXTURE_2D, o.tex);
+      gl.bindVertexArray(m.vao); gl.drawArrays(gl.TRIANGLES, 0, m.count);
+    };
+    const T = M4.T, Sc = M4.Sc, TM = m => M4.mul(tableM, m);
+    draw(R3.pfMesh, tableM, { tex: R3.pfTex, em: 0.22 });
+    draw(R3.staticMesh, tableM);
+    draw(R3.bbMesh, R3.bbM);
+    draw(R3.scrMesh, R3.scrM, { tex: R3.dmdTex, texMode: 2 });
+    bumpers.forEach((b, i) => {
+      const f = b.flash > 0 ? 1 : 0, bob = -b.flash * 0.15;
+      draw(R3.bumperMeshes[i], TM(mulAll(T(tx(b.x), bob, tz(b.y)))), { em: f * 1.4, tint: f ? [1.5, 1.4, 1.3] : [1, 1, 1] });
+    });
+    for (const f of flippers) draw(R3.flipMesh, TM(M4.mul(T(tx(f.px), 0, tz(f.py)), M4.rY(-f.ang))), { em: f.on ? 0.15 : 0 });
+    for (const d of drops) {
+      const midY = (d.ay + d.by) / 2, len = (d.by - d.ay + 2 * d.r) * S3;
+      const yy = -0.3 + d.h * 0.44;
+      if (d.h > 0.02) draw(R3.dropMesh, TM(mulAll(T(tx(d.ax), yy, tz(midY)), Sc(0.1, 0.28, len))));
+    }
+    // plunger
+    {
+      const top = PL_TOP + (plunger.charging ? plunger.pull : plunger.spring) * PL_TRAVEL;
+      const zt = tz(top), zEnd = tz(880) + 0.05, x = tx(LANE_X), y = R * S3;
+      draw(R3.plTipMesh, TM(T(x, y, zt)));
+      draw(R3.plRodMesh, TM(mulAll(T(x, y, zt), Sc(0.028, 1, 0.75 + 0.0))));
+      draw(R3.springMesh, TM(mulAll(T(x, y, zt + 0.05), Sc(1, 1, Math.max(0.05, zEnd - zt - 0.05)))));
+      draw(R3.knobMesh, TM(T(x, y, zt + 0.78)));
+    }
+    // inserts
+    const sprites = [];
+    const sp = (pos, size, col, k) => { if (sprites.length < R3.MAXSPR) sprites.push([pos[0], pos[1], pos[2], size, col[0] * k, col[1] * k, col[2] * k]); };
+    for (const s of insertStates()) {
+      const c = lin(s.col);
+      const tint = s.on ? c : c.map(v => v * 0.22 + 0.01);
+      const em = s.on ? 2.2 : 0.05;
+      if (s.kind === 'disc') draw(R3.discMesh, TM(mulAll(T(tx(s.x), 0.001, tz(s.y)), Sc(s.r * S3, 0.004, s.r * S3))), { tint, em });
+      else draw(R3.arrowMesh, TM(mulAll(T(tx(s.x), 0.001, tz(s.y)), M4.rY(-s.a), Sc(1, 0.004, 1))), { tint, em });
+      if (s.on) { const cc = hexRGB(s.col); sp(xf(tableM, [tx(s.x), 0.03, tz(s.y)]), (s.r || 9) * S3 * 3.2, cc, 0.55); }
+    }
+    // ball
+    let ballModel = null;
+    let bPos = null, bScale = 1;
+    if (ball.live) {
+      let bx = ball.x, by = ball.y;
+      if (ball.held > 0) {
+        const ph = 1 - ball.held / 1.4;                      // 0 -> 1 while captured
+        const inF = Math.min(1, ph / 0.65);                  // spiral in
+        const outF = ph > 0.85 ? (ph - 0.85) / 0.15 : 0;     // pop back out
+        const rad = (1 - inF) * 9, ang = S.time * 14;
+        bx += Math.cos(ang) * rad; by += Math.sin(ang) * rad;
+        bScale = Math.max(0.22, 1 - 0.78 * inF) + outF * 0.78;
+      }
+      const rs = R * S3 * bScale;
+      bPos = [tx(bx), rs, tz(by)];
+      ballModel = TM(mulAll(T(bPos[0], bPos[1], bPos[2]), M4.rX(ball.spinX * 0.02), Sc(rs, rs, rs)));
+      draw(R3.ballMesh, ballModel);
+    }
+    // planar shadows (ball + flippers) with stencil so overlaps don't double-darken
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR);
+    gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-2, -2);
+    const SH = M4.mul(tableM, R3.shadowP);
+    if (bPos) { const rs = R * S3 * bScale; draw(R3.ballMesh, M4.mul(SH, mulAll(T(bPos[0], bPos[1], bPos[2]), Sc(rs, rs, rs))), { flat: true, alpha: 0.5 }); }
+    for (const f of flippers) draw(R3.flipMesh, M4.mul(SH, M4.mul(T(tx(f.px), 0, tz(f.py)), M4.rY(-f.ang))), { flat: true, alpha: 0.42 });
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.STENCIL_TEST);
+    // animated black hole (accretion disk + photon ring), premultiplied blend
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(R3.progHole.p);
+    gl.uniformMatrix4fv(R3.progHole.u.uVP, false, new Float32Array(vp));
+    gl.uniformMatrix4fv(R3.progHole.u.uModel, false, new Float32Array(TM(T(tx(SAUCER.x), 0.007, tz(SAUCER.y)))));
+    gl.uniform1f(R3.progHole.u.uT, S.time); gl.uniform1f(R3.progHole.u.uPow, holePow); gl.uniform1f(R3.progHole.u.uFlash, holeFlash);
+    gl.bindVertexArray(R3.holeMesh.vao); gl.drawArrays(gl.TRIANGLES, 0, R3.holeMesh.count);
+    gl.useProgram(P.p);
+    // glow sprites (additive)
+    for (const b of bumpers) { const c = hexRGB(b.col); sp(xf(tableM, [tx(b.x), 0.22, tz(b.y)]), 0.5 + b.flash * 2.5, c, 0.18 + b.flash * 4); }
+    for (const sl of slings) if (sl.s.flash > 0) sp(xf(tableM, [tx((sl.A[0] + sl.C[0]) / 2), 0.12, tz((sl.A[1] + sl.C[1]) / 2)]), 0.6, hexRGB('#ff3ce6'), sl.s.flash * 5);
+    sp(xf(tableM, [tx(SAUCER.x), 0.05, tz(SAUCER.y)]), 0.55 + holeFlash * 1.2, hexRGB('#b24bff'), 0.12 + holePow * 0.45 + holeFlash * 2.5);
+    for (let i = 0; i < 18; i++) {
+      const ph = (S.time * (0.3 + holePow * 0.5) + i / 18) % 1;
+      const rr = (1 - ph) * 0.4, ang = i * 2.399 + ph * (8 + holePow * 6) + S.time * 0.5;
+      const pos = xf(tableM, [tx(SAUCER.x) + Math.cos(ang) * rr, 0.025, tz(SAUCER.y) + Math.sin(ang) * rr]);
+      const c = i % 3 === 0 ? [1, 0.7, 0.35] : (i % 3 === 1 ? [0.75, 0.35, 1] : [0.35, 0.75, 1]);
+      sp(pos, 0.03 + (1 - ph) * 0.02, c, ph * (1 - ph) * 4 * (0.35 + holePow * 1.2));
+    }
+    for (const p of particles) sp(xf(tableM, [tx(p.x), 0.08, tz(p.y)]), 0.06, hexRGB(p.col), Math.min(1, p.life * 2.5) * 1.5);
+    for (const f of flippers) if (f.on) { const [ex, ey] = flipperTip(f); sp(xf(tableM, [tx((f.px + ex) / 2), 0.1, tz((f.py + ey) / 2)]), 0.5, hexRGB('#ff3c6a'), 0.25); }
+    if (sprites.length) {
+      const d = R3.sprData; sprites.forEach((s, i) => d.set(s, i * 7));
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(R3.progSpr.p);
+      gl.uniformMatrix4fv(R3.progSpr.u.uVP, false, new Float32Array(vp));
+      gl.uniform3fv(R3.progSpr.u.uRight, camRight); gl.uniform3fv(R3.progSpr.u.uUp, camUp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, R3.ib); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, sprites.length * 7));
+      gl.bindVertexArray(R3.sprVAO); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, sprites.length);
+    }
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+  }
+  function hexRGB(hex) { const n = parseInt(hex.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+
+  // =====================================================================
+  //  2D FALLBACK RENDERER (used only if WebGL2 is unavailable)
+  // =====================================================================
+  const ctx2 = cv2.getContext('2d');
+  const bg2 = document.createElement('canvas'), bg2x = bg2.getContext('2d');
+  let k2 = 1, ox2 = 0, oy2 = 0;
+  function prepare2D(cw, ch) {
+    k2 = Math.min(cw / W, ch / H); ox2 = (cw - W * k2) / 2; oy2 = (ch - H * k2) / 2;
+    bg2.width = Math.max(1, Math.ceil(W * k2)); bg2.height = Math.max(1, Math.ceil(H * k2));
+    bg2x.setTransform(k2, 0, 0, k2, 0, 0); paintPlayfield(bg2x, false);
+    bg2x.lineCap = 'round'; bg2x.lineJoin = 'round';
+    for (const s of segs) {
+      if (!s.draw) continue;
+      bg2x.save(); bg2x.shadowColor = s.color; bg2x.shadowBlur = 8; bg2x.strokeStyle = s.color; bg2x.lineWidth = s.r * 2;
+      bg2x.beginPath(); bg2x.moveTo(s.ax, s.ay); bg2x.lineTo(s.bx, s.by); bg2x.stroke(); bg2x.restore();
+    }
+    for (const sl of slings) { bg2x.fillStyle = 'rgba(255,60,230,0.13)'; bg2x.beginPath(); bg2x.moveTo(...sl.A); bg2x.lineTo(...sl.B); bg2x.lineTo(...sl.C); bg2x.closePath(); bg2x.fill(); }
+  }
+  function render2D() {
+    const c = ctx2;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#03040c'; c.fillRect(0, 0, cv2.width, cv2.height);
+    c.drawImage(bg2, ox2 + S.shakeX * k2, oy2 + S.shakeY * k2);
+    c.setTransform(k2, 0, 0, k2, ox2 + S.shakeX * k2, oy2 + S.shakeY * k2);
+    for (const s of insertStates()) {
+      c.save(); c.fillStyle = s.on ? s.col : 'rgba(60,70,120,0.55)'; if (s.on) { c.shadowColor = s.col; c.shadowBlur = 12; }
+      if (s.kind === 'disc') { c.beginPath(); c.arc(s.x, s.y, s.r, 0, Math.PI * 2); c.fill(); }
+      else { c.translate(s.x, s.y); c.rotate(s.a); c.beginPath(); c.moveTo(12, 0); c.lineTo(-8, -8); c.lineTo(-4, 0); c.lineTo(-8, 8); c.closePath(); c.fill(); }
+      c.restore();
+    }
+    {
+      c.save(); c.translate(SAUCER.x, SAUCER.y); const sp2 = S.time * (2.2 + holePow * 5);
+      for (let i = 0; i < 3; i++) { c.rotate(Math.PI * 2 / 3); c.strokeStyle = `rgba(190,110,255,${0.35 + holePow * 0.5})`; c.lineWidth = 2.5; c.beginPath();
+        for (let k = 0; k <= 20; k++) { const t = k / 20, r = 26 - t * 17, a = -sp2 + t * 3.2; k ? c.lineTo(Math.cos(a) * r, Math.sin(a) * r) : c.moveTo(Math.cos(a) * r, Math.sin(a) * r); } c.stroke(); }
+      c.fillStyle = '#000'; c.beginPath(); c.arc(0, 0, 8, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = `rgba(255,230,200,${0.6 + holeFlash * 0.4})`; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 0, 9.5, 0, Math.PI * 2); c.stroke();
+      c.restore();
+    }
+    for (const d of drops) if (d.active) { c.fillStyle = '#3ddc6a'; c.fillRect(d.ax - 5, d.ay - 3, 10, d.by - d.ay + 6); }
+    for (const b of bumpers) {
+      const g = c.createRadialGradient(b.x - 6, b.y - 8, 2, b.x, b.y, b.r); g.addColorStop(0, '#fff'); g.addColorStop(0.35, b.flash > 0 ? '#fff3a0' : b.col); g.addColorStop(1, '#2a0a30');
+      c.fillStyle = g; c.beginPath(); c.arc(b.x, b.y, b.r, 0, Math.PI * 2); c.fill();
+    }
+    for (const f of flippers) {
+      const [ex, ey] = flipperTip(f); c.strokeStyle = '#ff3c6a'; c.lineCap = 'round';
+      c.lineWidth = f.rb * 2; c.beginPath(); c.moveTo(f.px, f.py); c.lineTo((f.px + ex) / 2, (f.py + ey) / 2); c.stroke();
+      c.lineWidth = f.rt * 2 + 4; c.beginPath(); c.moveTo(f.px, f.py); c.lineTo(ex, ey); c.stroke();
+    }
+    const top = PL_TOP + (plunger.charging ? plunger.pull : plunger.spring) * PL_TRAVEL;
+    c.fillStyle = '#c8d0ff'; c.fillRect(LANE_WALL + 6, top, 460 - LANE_WALL - 12, 8);
+    for (const p of particles) { c.globalAlpha = Math.max(0, p.life * 2); c.fillStyle = p.col; c.fillRect(p.x - 1.5, p.y - 1.5, 3, 3); }
+    c.globalAlpha = 1;
+    if (ball.live) { const g = c.createRadialGradient(ball.x - 3, ball.y - 4, 1, ball.x, ball.y, R); g.addColorStop(0, '#fff'); g.addColorStop(0.7, '#7a82a0'); g.addColorStop(1, '#2a2e40'); c.fillStyle = g; c.beginPath(); c.arc(ball.x, ball.y, R, 0, Math.PI * 2); c.fill(); }
+  }
+
+  // =====================================================================
+  //  LAYOUT + LOOP
+  // =====================================================================
+  function resize() {
+    const r = gameEl.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, coarse ? 1.75 : 2) * (use3D ? perf.scale : 1);
+    const cw = Math.max(2, Math.floor(r.width * dpr)), ch = Math.max(2, Math.floor(r.height * dpr));
+    if (use3D) {
+      if (!viewChosen) viewIdx = (r.width / Math.max(1, r.height)) < 0.8 ? 2 : 0;
+      cv3.width = cw; cv3.height = ch;
+      R3.cam = fitCamera(cw, ch);
+      R3.dmdKey = ''; R3.skyDirty = true;
+    } else { cv2.width = cw; cv2.height = ch; prepare2D(cw, ch); }
+  }
+  // dynamic resolution: drop render scale on slow devices so the game stays smooth
+  const perf = { scale: 1, acc: 0, n: 0 };
+  function adaptPerf(raw) {
+    if (raw <= 0 || raw > 1) return;
+    perf.acc += raw; perf.n++;
+    if (perf.acc >= 1.2) {
+      const avg = perf.acc / perf.n; perf.acc = 0; perf.n = 0;
+      if (avg > 0.026 && perf.scale > 0.5) { perf.scale = Math.max(0.5, perf.scale - 0.15); resize(); }
+      else if (avg < 0.013 && perf.scale < 1) { perf.scale = Math.min(1, perf.scale + 0.1); resize(); }
+    }
+  }
+  try { use3D = init3D(); } catch (err) { console.warn('3D unavailable, using 2D table:', err); use3D = false; }
+  if (!use3D) { cv3.style.display = 'none'; cv2.style.display = 'block'; bV.style.display = 'none'; }
+  let lastT = performance.now();
+  function frame(t) {
+    const raw = Math.max(0, (t - lastT) / 1000);
+    const dt = Math.min(0.033, raw);
+    lastT = t;
+    if (use3D) adaptPerf(raw);
+    try { update(dt); if (use3D) render3D(); else render2D(); updateHud(); } catch (err) { console.error(err); }
+    requestAnimationFrame(frame);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  setTimeout(resize, 60);
+  requestAnimationFrame(frame);
+
+  window.__pinball = { S, ball, flippers, plunger, drops, bumpers, update, newGame, plungerDown, plungerUp, setFlip, nudge, cycleView, is3D: () => use3D, perf, SAUCER };
+})();
+</script>
+</body>
+</html>
